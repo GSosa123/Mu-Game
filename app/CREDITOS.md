@@ -7,3 +7,4 @@
   Archivo: versión GLB con texturas 1k, descargada de Sketchfab el 2026-12-01.
 - Motor 3D: Three.js (licencia MIT), https://threejs.org
 - Efectos de imagen (resplandor y posprocesado): complementos incluidos en Three.js (licencia MIT).
+- Joystick y teclas en pantalla: código propio.
