@@ -135,7 +135,8 @@ escena.background = new THREE.Color(0x0b1014);
 escena.fog = new THREE.Fog(0x0b1014, 32, 68);
 const camara = new THREE.PerspectiveCamera(40, 1, .1, 200);
 let zoom = .8;
-function ajustar() { render.setSize(innerWidth, innerHeight); camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); }
+let graf = null;
+function ajustar() { render.setSize(innerWidth, innerHeight); graf?.ajustar(); camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); }
 addEventListener('resize', ajustar); ajustar();
 
 const cielo = new THREE.HemisphereLight(0xbfd4ff, 0x6a5238, 2.1);
@@ -668,6 +669,7 @@ function usarPoder(i) {
   if (heroe.esperas[i] > 0) return;
   if (heroe.mp < p.costo) { registrar('No tienes suficiente energía'); return; }
   heroe.mp -= p.costo; heroe.esperas[i] = p.espera; son[p.id]();
+  graf?.relampago(modelo.raiz.position, { torbellino: 0xff8a30, abanico: 0xff6a10, estela: 0xffb070, zona: 0xff2010 }[p.id]);
   const hacia = blanco(), yo = modelo.raiz.position;
   const dir = Math.atan2(hacia.x - yo.x, hacia.z - yo.z);
   if (p.id !== 'torbellino') { modelo.raiz.rotation.y = dir; heroe.pose = .3; heroe.destino = null; apretado = false; }
@@ -1235,7 +1237,7 @@ function dibujar() {
   for (const p of mundo.aqui().portales) ubicar(p.et, p.raiz.position, 3.7);
   if (mapaAbierto) dibujarMapaGrande();
   suelos.forEach((s, i) => ubicar(s.et, s.g.position, .6 + (i % 3) * .75));
-  render.render(escena, camara);
+  if (!graf) render.render(escena, camara);
 }
 const mapa = $('#mapa').getContext('2d');
 function dibujarMapa(yo) {
@@ -1249,11 +1251,16 @@ function dibujarMapa(yo) {
   mundo.aqui().portales.forEach(p => punto(p.raiz.position, D.zonas[p.a].color, 9));
   mundo.aqui().npcs.forEach(n => punto(n.raiz.position, '#7fe6a0', 7));
 }
+// efectos de imagen; si no cargan, el juego se ve como antes
+try {
+  const { crearGraficos } = await import('./graficos.js');
+  graf = await crearGraficos({ THREE, render, escena, camara, suelo, brillo });
+} catch (e) { console.warn('Sin efectos de imagen', e); }
 const reloj = new THREE.Clock();
 viajar('ciudad');
-render.setAnimationLoop(() => { const dt = Math.min(reloj.getDelta(), .05); if (!mochila.abierta()) { actualizar(dt); actualizarBotin(dt); actualizarCaza(dt); actualizarMundo(dt); } dibujar(); });   // el juego se pausa con la mochila abierta
+render.setAnimationLoop(() => { const real = reloj.getDelta(), dt = Math.min(real, .05); if (!mochila.abierta()) { actualizar(dt); actualizarBotin(dt); actualizarCaza(dt); actualizarMundo(dt); } dibujar(); if (graf) { graf.animar(dt, tiempo, mundo.zona(), modelo.raiz.position, cielo, sol); graf.dibujar(real); } });   // el juego se pausa con la mochila abierta
 document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.suspend() : audio.resume(); });
-window.juego = { viajar, mundo, abrirPantalla, verMapa, meta, ganar, llegaDragon, modeloListo: () => !!dragonReal, verDragon: () => dragon, heroe, monstruos, modelo, pociones, usarPoder, cursor, estado, mochila, suelos, soltar, guardarPartida };
+window.juego = { graficos: () => graf, viajar, mundo, abrirPantalla, verMapa, meta, ganar, llegaDragon, modeloListo: () => !!dragonReal, verDragon: () => dragon, heroe, monstruos, modelo, pociones, usarPoder, cursor, estado, mochila, suelos, soltar, guardarPartida };
 </script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 
 ## Qué es
 - Proyecto: **Mi Juego** (juego de rol de acción en el navegador, estilo "matar monstruos y subir de nivel").
-- Publicado en: _URL de GitHub Pages_.
+- Publicado en: https://gsosa123.github.io/Mu-Game/
 - El dueño NO programa: hablarle simple, sin jerga, en español, respuestas breves con el resultado primero.
 
 ## Uso de modelos
@@ -42,3 +42,4 @@ Opus piensa y resuelve lo difícil, Sonnet escribe el código, Haiku lee y explo
 - 2026-12-01: construidos dragones dorados y Cofres del Abismo +1 a +5 (Excelente/Ancestral: 5,5/0,5 · 9/1 · 13,5/2,5 · 19/5 · 26/9 %). Reemplazan las 6 calidades por Normal, Excelente y Ancestral. La tecla V abre el inventario.
 - 2026-12-01: dragón con modelo de LasquetiSpice (CC BY 4.0), teñido dorado. El crédito en la mochila y en app/CREDITOS.md es obligatorio: no quitarlo.
 - 2026-12-01: construido el mundo: Villa Alba (segura), Bosque Sombrío y Tierras de Ceniza (nivel 8). Teclas V, C, M, G y Tab; 5 puntos por nivel; vender, forjar y guardar solo en la ciudad. G queda reservada hasta tener modo en línea.
+- 2026-12-01: prioridad "full gráfica" (los otros 4 personajes quedan para después). Efectos de imagen en `app/graficos.js`: resplandor, color, relieve, luces y partículas; se apaga el resplandor si el equipo va lento. Aún sin publicar.
