@@ -3,7 +3,7 @@ name: Publicar app (GitHub Pages)
 on:
   push:
     branches: [main]
-    paths: ["app/**"]
+    paths: ["app/**", ".github/workflows/publicar.yml"]
   workflow_dispatch: {}
 
 permissions:
@@ -26,4 +26,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app
+      # GitHub a veces no encuentra el paquete recién subido: se reintenta hasta dos veces más
       - uses: actions/deploy-pages@v4
+        id: intento1
+        continue-on-error: true
+      - if: steps.intento1.outcome == 'failure'
+        run: sleep 60
+      - uses: actions/deploy-pages@v4
+        id: intento2
+        if: steps.intento1.outcome == 'failure'
+        continue-on-error: true
+      - if: steps.intento2.outcome == 'failure'
+        run: sleep 120
+      - uses: actions/deploy-pages@v4
+        if: steps.intento2.outcome == 'failure'
