@@ -43,3 +43,4 @@ Opus piensa y resuelve lo difícil, Sonnet escribe el código, Haiku lee y explo
 - 2026-12-01: dragón con modelo de LasquetiSpice (CC BY 4.0), teñido dorado. El crédito en la mochila y en app/CREDITOS.md es obligatorio: no quitarlo.
 - 2026-12-01: construido el mundo: Villa Alba (segura), Bosque Sombrío y Tierras de Ceniza (nivel 8). Teclas V, C, M, G y Tab; 5 puntos por nivel; vender, forjar y guardar solo en la ciudad. G queda reservada hasta tener modo en línea.
 - 2026-12-01: prioridad "full gráfica" (los otros 4 personajes quedan para después). Efectos de imagen en `app/graficos.js`: resplandor, color, relieve, luces y partículas; se apaga el resplandor si el equipo va lento. Aún sin publicar.
+- 2026-12-01: joystick abajo a la izquierda y teclas de vidrio (V, C, M, Tab, G) en pantalla, en `app/controles.js`; reemplazan los botones de arriba.

@@ -86,7 +86,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 <div id="etiquetas"></div>
 <div id="sup">
   <div><span id="ficha">Guerrero · Nivel 1</span><br><small id="zona" style="color:#e9b949"></small></div>
-  <nav><button id="bolso" title="Inventario (tecla V)" aria-label="Inventario">🎒</button><button id="bPersonaje" title="Personaje (tecla C)" aria-label="Personaje">👤</button><button id="bViajar" title="Viajar (tecla M)" aria-label="Viajar">🗺</button><button id="sonido" title="Sonido" aria-label="Sonido">🔊</button></nav>
+  <nav><button id="sonido" title="Sonido" aria-label="Sonido">🔊</button></nav>
 </div>
 <canvas id="mapa" width="264" height="264"></canvas>
 <div id="cartel" style="display:none"></div>
@@ -794,7 +794,6 @@ const mochila = crearMochila({
   pociones, pantallas,
   nuevaPartida: () => { borrando = true; try { localStorage.removeItem(CLAVE); localStorage.removeItem(ANTERIOR); } catch (e) {} location.reload(); }
 });
-$('#bolso').onclick = () => { iniciarAudio(); abrirPantalla('bolso'); };
 setInterval(guardarPartida, 4000);
 addEventListener('pagehide', guardarPartida);
 
@@ -1144,8 +1143,29 @@ function dibujarMapaGrande() {
 }
 $('#fondoMapa').onclick = () => verMapa(false);
 $('#mapa').onclick = () => verMapa(true);
-$('#bPersonaje').onclick = () => { iniciarAudio(); abrirPantalla('personaje'); };
-$('#bViajar').onclick = () => { iniciarAudio(); abrirPantalla('mapas'); };
+
+/* ---------- Joystick y teclas en pantalla ---------- */
+const { crearControles } = await import('./controles.js');
+const controles = crearControles({
+  alTocar: iniciarAudio,
+  alPulsar(id) {
+    if (id === 'tab') { if (!mochila.abierta()) verMapa(); return; }
+    verMapa(false); abrirPantalla({ v: 'bolso', c: 'personaje', m: 'mapas', g: 'clan' }[id]);
+  }
+});
+/* caminar con el joystick o las flechas, en la dirección que se ve en pantalla */
+function caminarConMando(dt) {
+  const d = heroe.muerto ? null : controles.direccion();
+  if (!d) return false;
+  const frenteX = -10 / 16.4, frenteZ = -13 / 16.4;   // hacia "arriba" de la pantalla según la cámara
+  const x = -frenteZ * d.x - frenteX * d.y, z = frenteX * d.x - frenteZ * d.y;
+  const yo = modelo.raiz.position, paso = heroe.velocidad * d.fuerza * dt;
+  yo.x += x * paso; yo.z += z * paso;
+  const lejos = Math.hypot(yo.x, yo.z); if (lejos > LIMITE) { yo.x *= LIMITE / lejos; yo.z *= LIMITE / lejos; }
+  girar(modelo.raiz, Math.atan2(x, z), dt);
+  heroe.destino = heroe.objetivo = heroe.npc = null; apretado = false;
+  return true;
+}
 
 /* ---------- Ciclo del juego ---------- */
 function girar(obj, a, dt) { obj.rotation.y += Math.atan2(Math.sin(a - obj.rotation.y), Math.cos(a - obj.rotation.y)) * Math.min(1, dt * 14); }
@@ -1165,7 +1185,8 @@ function actualizar(dt) {
   heroe.recarga -= dt; heroe.esperas = heroe.esperas.map(t => t - dt); heroe.pose -= dt; heroe.tajo -= dt;
   if (!heroe.muerto) {
     const o = heroe.objetivo;
-    if (o) {
+    if (caminarConMando(dt)) andando = true;
+    else if (o) {
       if (yo.distanceTo(o.raiz.position) > (o.alcance ?? 2.4)) andando = caminar(modelo.raiz, o.raiz.position, heroe.velocidad, dt);
       else {
         girar(modelo.raiz, Math.atan2(o.raiz.position.x - yo.x, o.raiz.position.z - yo.z), dt);
@@ -1260,7 +1281,7 @@ const reloj = new THREE.Clock();
 viajar('ciudad');
 render.setAnimationLoop(() => { const real = reloj.getDelta(), dt = Math.min(real, .05); if (!mochila.abierta()) { actualizar(dt); actualizarBotin(dt); actualizarCaza(dt); actualizarMundo(dt); } dibujar(); if (graf) { graf.animar(dt, tiempo, mundo.zona(), modelo.raiz.position, cielo, sol); graf.dibujar(real); } });   // el juego se pausa con la mochila abierta
 document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.suspend() : audio.resume(); });
-window.juego = { graficos: () => graf, viajar, mundo, abrirPantalla, verMapa, meta, ganar, llegaDragon, modeloListo: () => !!dragonReal, verDragon: () => dragon, heroe, monstruos, modelo, pociones, usarPoder, cursor, estado, mochila, suelos, soltar, guardarPartida };
+window.juego = { controles: () => controles, graficos: () => graf, viajar, mundo, abrirPantalla, verMapa, meta, ganar, llegaDragon, modeloListo: () => !!dragonReal, verDragon: () => dragon, heroe, monstruos, modelo, pociones, usarPoder, cursor, estado, mochila, suelos, soltar, guardarPartida };
 </script>
 </body>
 </html>
