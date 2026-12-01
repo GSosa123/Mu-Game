@@ -1,0 +1,51 @@
+{
+  "heroe": { "nombre": "Guerrero", "vida": 220, "energia": 100, "dano": 24, "velocidad": 7.5 },
+  "progreso": { "base": 60, "curva": 1.4, "puntosPorNivel": 5, "vidaPorNivel": 8, "energiaPorNivel": 3 },
+  "zonas": {
+    "ciudad": {
+      "nombre": "Villa Alba", "nivel": 1, "segura": true, "color": "#6fd0ff", "cielo": "#131a22", "luzCielo": "#cfe0ff", "luzSol": "#ffe6bc", "llegada": [0, 6],
+      "portales": [ { "x": -19, "z": 20, "a": "bosque" }, { "x": 20, "z": -20, "a": "volcan" } ],
+      "personajes": [
+        { "id": "tienda", "nombre": "Marta", "oficio": "Mercader", "x": -8, "z": 2, "ropa": "#2f7a4a", "pelo": "#5a2f14" },
+        { "id": "herrero", "nombre": "Bruna", "oficio": "Herrera", "x": 9, "z": 1, "ropa": "#8a4a24", "pelo": "#1c1410" },
+        { "id": "baul", "nombre": "Aldo", "oficio": "Guardabaúl", "x": -3, "z": -11, "ropa": "#3a4f8a", "pelo": "#c8c4bc" }
+      ]
+    },
+    "bosque": {
+      "nombre": "Bosque Sombrío", "nivel": 1, "color": "#8dff8a", "cielo": "#0e1a12", "luzCielo": "#c4ffd0", "luzSol": "#fff0c4", "llegada": [0, 3],
+      "portales": [ { "x": 0, "z": 14, "a": "ciudad" }, { "x": 24, "z": -18, "a": "volcan" } ],
+      "monstruos": [
+        { "nombre": "Brote Hostil", "nivel": 1, "vida": 60, "dano": 7, "experiencia": 12, "velocidad": 3, "cantidad": 8, "escala": 0.75, "color": "#7f9a4e", "fuego": "#c8ff4a", "reaparece": 7 },
+        { "nombre": "Bestia de Musgo", "nivel": 4, "vida": 130, "dano": 13, "experiencia": 24, "velocidad": 3.1, "cantidad": 7, "escala": 1, "color": "#5f7a5a", "fuego": "#7affb0", "reaparece": 9 }
+      ],
+      "dragones": [70, 30, 0, 0, 0]
+    },
+    "volcan": {
+      "nombre": "Tierras de Ceniza", "nivel": 8, "color": "#ff7a3a", "cielo": "#1c0d0a", "luzCielo": "#ffb8a0", "luzSol": "#ffc890", "llegada": [0, 3],
+      "portales": [ { "x": 0, "z": 14, "a": "ciudad" }, { "x": -24, "z": -18, "a": "bosque" } ],
+      "monstruos": [
+        { "nombre": "Bestia de Ceniza", "nivel": 10, "vida": 330, "dano": 32, "experiencia": 70, "velocidad": 3.3, "cantidad": 9, "escala": 1.05, "color": "#6a4038", "fuego": "#ff6a10", "reaparece": 8 },
+        { "nombre": "Coloso Ardiente", "nivel": 15, "vida": 720, "dano": 52, "experiencia": 150, "velocidad": 2.7, "cantidad": 4, "escala": 1.4, "color": "#453030", "fuego": "#ffc020", "reaparece": 14 }
+      ],
+      "dragones": [0, 25, 40, 25, 10]
+    }
+  },
+  "poderes": [
+    { "id": "torbellino", "nombre": "Torbellino", "icono": "🌀", "costo": 18, "multiplicador": 2.2, "radio": 5, "espera": 1.4 },
+    { "id": "abanico", "nombre": "Abanico de fuego", "icono": "🔥", "costo": 24, "multiplicador": 2.0, "alcance": 13, "apertura": 1.9, "espera": 2 },
+    { "id": "estela", "nombre": "Estela de luz", "icono": "⚡", "costo": 15, "multiplicador": 1.7, "alcance": 17, "ancho": 1.8, "espera": 0.9 },
+    { "id": "zona", "nombre": "Zona carmesí", "icono": "💢", "costo": 35, "multiplicador": 0.7, "radio": 4.5, "dura": 3.6, "espera": 6 }
+  ],
+  "pociones": { "vida": 20, "energia": 20 },
+  "dragon": {
+    "primero": 40, "cada": 120, "dura": 240, "velocidad": 2.6, "avisoFuego": 1.3, "fuerzaFuego": 1.7,
+    "vida": [700, 1500, 3200, 6500, 12000],
+    "dano": [22, 36, 58, 95, 150],
+    "experiencia": [200, 450, 900, 1800, 3600]
+  },
+  "sets": [
+    { "nombre": "Fénix", "armadura": "#9c1f16", "borde": "#ffc45a", "gema": "#36d6ff", "ala": "#ff6a14", "estela": "#ffc23a" },
+    { "nombre": "Glacial", "armadura": "#2459b8", "borde": "#dce9ff", "gema": "#7ffcff", "ala": "#2f9dff", "estela": "#a6eaff" },
+    { "nombre": "Sombra", "armadura": "#2a2238", "borde": "#b48cff", "gema": "#ff3fd0", "ala": "#8a2cff", "estela": "#ff5ad8" }
+  ]
+}

@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#080808">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<title>Mi Juego</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#080808;color:#ebe6da;font:13px/1.4 -apple-system,"Segoe UI",Arial,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+#etiquetas{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.et{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;text-shadow:0 1px 3px #000;font-size:12px}
+.et i{display:block;width:52px;height:4px;margin:2px auto 0;background:#000a}
+.et i b{display:block;height:100%;background:#d0453f}
+.golpe{position:absolute;left:0;top:0;font-weight:800;font-size:17px;text-shadow:0 1px 3px #000}
+#mapa{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;width:132px;height:132px;border-radius:12px;background:#000a;border:1px solid #8a7448;cursor:pointer}
+#sup{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:12px;display:flex;align-items:center;pointer-events:none}
+#sup div{background:#000a;border:1px solid #ffffff22;border-radius:10px;padding:6px 10px}
+#sup button{pointer-events:auto;width:36px;height:36px;border-radius:50%;background:#000a;border:1px solid #ffffff22;margin-left:6px}
+#registro{position:fixed;left:12px;bottom:104px;pointer-events:none;color:#e9d58a;text-shadow:0 1px 3px #000}
+#aviso{position:fixed;top:24%;width:100%;text-align:center;font-size:28px;font-weight:800;color:#ffd96a;text-shadow:0 0 14px #c60;opacity:0;transition:opacity .4s;pointer-events:none}
+#barra{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 8px);width:min(680px,calc(100% - 12px));background:linear-gradient(#2a2620,#121010);border:1px solid #8a7448;border-radius:12px;padding:8px 8px 6px;box-shadow:0 6px 24px #000b}
+#fila{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.casilla{position:relative;width:48px;height:48px;border:1px solid #8a7448;border-radius:7px;background:#0b0a09;font-size:21px;flex:none}
+.casilla kbd{position:absolute;top:1px;left:4px;font:700 10px sans-serif;color:#e9b949}
+.casilla small{position:absolute;bottom:0;right:3px;font-size:10px;font-weight:700}
+.casilla.activa{border-color:#ffd96a;box-shadow:0 0 9px #ff9d2e}
+.casilla span{position:absolute;inset:auto 0 0;height:0;background:#000c;border-radius:0 0 7px 7px}
+.orbe{position:relative;width:64px;height:64px;border-radius:50%;overflow:hidden;border:2px solid #8a7448;background:#16100f;flex:none}
+.orbe b{position:absolute;inset:auto 0 0;transition:height .2s}
+.orbe em{position:absolute;inset:0;display:grid;place-items:center;font:700 11px sans-serif;text-shadow:0 1px 3px #000}
+#vida b{background:radial-gradient(circle at 35% 25%,#ff7a6a,#8d0f0f)}
+#energia b{background:radial-gradient(circle at 35% 25%,#6ab4ff,#0f2f8d)}
+#exp{height:5px;margin-top:6px;background:#000;border-radius:3px;overflow:hidden}
+#exp b{display:block;height:100%;width:0;background:linear-gradient(90deg,#1f9d68,#7fe0b0)}
+#caido{position:fixed;inset:0;display:none;place-content:center;justify-items:center;gap:14px;background:#200000c0;font-size:24px;font-weight:800}
+#caido button{font-size:15px;padding:10px 20px;border:1px solid #e9b949;border-radius:10px;background:#000a}
+#error{position:fixed;inset:0;display:none;place-content:center;text-align:center;padding:24px}
+@media(max-width:560px){#fila{gap:3px}.casilla{width:34px;height:40px;font-size:17px}.orbe{width:46px;height:46px}#mapa{top:calc(env(safe-area-inset-top) + 54px);width:96px;height:96px}#registro{bottom:92px}}
+#fondo{position:fixed;inset:0;z-index:5;background:#0008;display:none;align-items:flex-end;justify-content:center}
+#fondo.abierta{display:flex}
+#hoja{width:min(560px,100%);max-height:88%;display:flex;flex-direction:column;background:#14110e;border:1px solid #8a7448;border-bottom:0;border-radius:18px 18px 0 0}
+#asa{padding:9px;touch-action:none;cursor:grab}
+#asa::after{content:"";display:block;width:42px;height:4px;margin:auto;border-radius:3px;background:#ffffff44}
+#hojaCuerpo{overflow-y:auto;padding:0 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.cab{display:flex;align-items:center;gap:12px;font-size:16px}
+.cab span{margin-left:auto;font-size:13px}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;flex:none}
+.rejilla.puesto{grid-template-columns:repeat(7,1fr)}
+.obj{position:relative;height:46px;border:2px solid var(--q,#ffffff22);border-radius:8px;background:color-mix(in srgb,var(--s,#000) 45%,#0b0a09);font-size:20px}
+.obj small{position:absolute;right:2px;bottom:0;font-size:10px;font-weight:700}
+.obj.vacio{opacity:.3}
+.obj.marcado{box-shadow:0 0 0 2px #fff}
+.det{min-height:132px;border:1px solid #ffffff1c;border-radius:10px;padding:8px 10px}
+.acciones{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.acciones button{padding:7px 12px;border:1px solid #8a7448;border-radius:8px;background:#000a}
+.acciones button.principal{background:#2e5f9e;border-color:#4d8fe5}
+.acciones button:disabled{opacity:.4;cursor:default}
+.pie{justify-content:space-between}
+.gris{color:#ebe6da99}.sube{color:#4fc391}.baja{color:#ec6a64}
+.info{color:#ebe6da99;padding:0 4px}
+.nota{background:#ffffff0f;border-radius:8px;padding:8px}
+#cartel{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 64px);max-width:calc(100% - 150px);background:#000b;border:1px solid #ffd24a88;border-radius:10px;padding:5px 10px;color:#ffd24a;font-weight:700;pointer-events:none}
+.cofre{border-color:#ff7bff!important}
+.premio{font-weight:800;border:1px solid currentColor;border-radius:10px;padding:10px;text-align:center;flex:none}
+.premio.raro{font-size:17px;animation:brilla .7s ease 3}
+@keyframes brilla{50%{box-shadow:0 0 22px currentColor;transform:scale(1.03)}}
+@media(prefers-reduced-motion:reduce){.premio.raro{animation:none}}
+#fondoMapa{position:fixed;inset:0;z-index:4;display:none;place-items:center;background:#0007;text-align:center;font-size:18px}
+#mapaGrande{display:block;width:min(92vw,76vh);height:min(92vw,76vh);margin-top:6px}
+.atributo{display:flex;align-items:center;gap:6px;border:1px solid #ffffff1c;border-radius:10px;padding:7px 10px;flex:none}
+.atributo span{margin-right:auto}
+.atributo button,.destino{border:1px solid #8a7448;border-radius:8px;background:#000a}
+.atributo button{padding:8px 12px}
+.atributo button:disabled,.destino:disabled{opacity:.45;cursor:default}
+.destino{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;padding:11px 12px;flex:none}
+.destino small{grid-column:1/-1;color:#ebe6da99}
+</style>
+
+</head>
+<body>
+<div id="etiquetas"></div>
+<div id="sup">
+  <div><span id="ficha">Guerrero · Nivel 1</span><br><small id="zona" style="color:#e9b949"></small></div>
+  <nav><button id="bolso" title="Inventario (tecla V)" aria-label="Inventario">🎒</button><button id="bPersonaje" title="Personaje (tecla C)" aria-label="Personaje">👤</button><button id="bViajar" title="Viajar (tecla M)" aria-label="Viajar">🗺</button><button id="sonido" title="Sonido" aria-label="Sonido">🔊</button></nav>
+</div>
+<canvas id="mapa" width="264" height="264"></canvas>
+<div id="cartel" style="display:none"></div>
+<div id="registro"></div>
+<div id="aviso"></div>
+<div id="barra">
+  <div id="fila">
+    <button class="casilla" id="pVida" title="Poción de vida"><kbd>Q</kbd>🧪<small></small></button>
+    <button class="casilla" id="pEnergia" title="Poción de energía"><kbd>W</kbd>💧<small></small></button>
+    <div class="orbe" id="vida"><b></b><em></em></div>
+    <div id="poderes" style="display:contents"></div>
+    <div class="orbe" id="energia"><b></b><em></em></div>
+  </div>
+  <div id="exp"><b></b></div>
+</div>
+<div id="fondoMapa"><div><b id="nombreMapa"></b><canvas id="mapaGrande" width="800" height="800"></canvas></div></div>
+<div id="fondo"><div id="hoja" role="dialog" aria-label="Equipo"><div id="asa"></div><div id="hojaCuerpo"></div></div></div>
+<div id="caido">Has caído<button id="revivir">Volver a la ciudad</button></div>
+<div id="error">No se pudo cargar el juego.<br>Revisa tu conexión y vuelve a abrirlo.</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+let THREE, D, E, W, GLTFLoader;
+try {
+  THREE = await import('three');
+  ({ GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'));
+  D = await (await fetch('datos.json')).json();
+  E = await import('./equipo.js');
+  W = await import('./mundo.js');
+} catch (e) { document.querySelector('#error').style.display = 'grid'; throw e; }
+
+const { PIEZAS, ARMADURA, TIPOS, OPCIONES, sortearOpciones, MOCHILA_MAX, totales, crearItem, itemAlAzar, crearMochila, BAUL_MAX } = E;
+const { crearMundo } = W;
+const $ = s => document.querySelector(s);
+const azar = (a, b) => a + Math.random() * (b - a);
+const LIMITE = 34;
+
+/* ---------- Escena ---------- */
+const render = new THREE.WebGLRenderer({ antialias: true });
+render.setPixelRatio(Math.min(devicePixelRatio, 2));
+render.shadowMap.enabled = true;
+document.body.prepend(render.domElement);
+const lienzoJuego = render.domElement;
+const escena = new THREE.Scene();
+escena.background = new THREE.Color(0x0b1014);
+escena.fog = new THREE.Fog(0x0b1014, 32, 68);
+const camara = new THREE.PerspectiveCamera(40, 1, .1, 200);
+let zoom = .8;
+function ajustar() { render.setSize(innerWidth, innerHeight); camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); }
+addEventListener('resize', ajustar); ajustar();
+
+const cielo = new THREE.HemisphereLight(0xbfd4ff, 0x6a5238, 2.1);
+escena.add(cielo);
+const sol = new THREE.DirectionalLight(0xffe2b0, 2.8);
+sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
+Object.assign(sol.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22 });
+escena.add(sol, sol.target);
+
+/* ---------- Suelo de piedra dibujado por código ---------- */
+function pintar(tam, dibujo) {
+  const c = document.createElement('canvas'); c.width = c.height = tam; dibujo(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const textura = pintar(512, g => {
+  g.fillStyle = '#2c241d'; g.fillRect(0, 0, 512, 512);
+  for (let f = 0; f < 4; f++) for (let c = -1; c < 4; c++) {
+    g.fillStyle = `hsl(${azar(24, 36)} ${azar(14, 24)}% ${azar(27, 36)}%)`;
+    g.fillRect(c * 128 + (f % 2) * 64 + 3, f * 128 + 3, 122, 122);
+  }
+  for (let i = 0; i < 4500; i++) {
+    g.fillStyle = `hsl(30 ${azar(10, 25)}% ${azar(14, 48)}% / .35)`;
+    g.beginPath(); g.ellipse(azar(0, 512), azar(0, 512), azar(1, 6), azar(1, 4), azar(0, 3), 0, 7); g.fill();
+  }
+});
+textura.wrapS = textura.wrapT = THREE.RepeatWrapping; textura.repeat.set(11, 11);
+const suelo = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ map: textura, roughness: 1 }));
+suelo.rotation.x = -Math.PI / 2; suelo.receiveShadow = true; escena.add(suelo);
+
+const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, flatShading: true, ...extra });
+function pieza(geo, material, x, y, z, padre) {
+  const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); m.castShadow = true; padre.add(m); return m;
+}
+const caja = (a, b, c) => new THREE.BoxGeometry(a, b, c);
+
+/* Muralla en ruinas, columnas, antorchas y escombros */
+const tronco = mat(0x4a3423), muro = mat(0x6a5d4c), oscuro = mat(0x453c32);
+const texBrillo = pintar(64, g => {
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, '#fff'); r.addColorStop(.35, '#ffffffaa'); r.addColorStop(1, '#fff0');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+});
+const texRayo = pintar(64, g => {
+  const largo = g.createLinearGradient(0, 0, 0, 64);
+  largo.addColorStop(0, '#0000'); largo.addColorStop(.3, '#fffc'); largo.addColorStop(1, '#fff');
+  g.fillStyle = largo; g.fillRect(0, 0, 64, 64);
+  g.globalCompositeOperation = 'destination-in';
+  const ancho = g.createLinearGradient(0, 0, 64, 0);
+  ancho.addColorStop(0, '#0000'); ancho.addColorStop(.5, '#000'); ancho.addColorStop(1, '#0000');
+  g.fillStyle = ancho; g.fillRect(0, 0, 64, 64);
+});
+function brillo(color, tam) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrillo, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  s.scale.setScalar(tam); return s;
+}
+const llamas = [];
+
+/* ---------- Héroe: armadura, alas y espada hechas por código ---------- */
+const reflejo = pintar(256, g => {   // cielo simple para que el metal brille
+  const f = g.createLinearGradient(0, 0, 0, 256);
+  f.addColorStop(0, '#cfe0ff'); f.addColorStop(.38, '#56607a'); f.addColorStop(.5, '#ffd9a0'); f.addColorStop(.56, '#4a3426'); f.addColorStop(1, '#15100c');
+  g.fillStyle = f; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = '#ffffff';
+  [30, 120, 205].forEach(x => g.fillRect(x, 50, 14, 60));
+});
+reflejo.mapping = THREE.EquirectangularReflectionMapping;
+
+/* Placa con bordes biselados a partir de un contorno [x, y] */
+function placa(puntos, grosor, material, x, y, z, padre) {
+  const forma = new THREE.Shape(puntos.map(p => new THREE.Vector2(...p)));
+  const geo = new THREE.ExtrudeGeometry(forma, { depth: grosor, bevelThickness: .035, bevelSize: .03, bevelSegments: 2 });
+  geo.translate(0, 0, -grosor / 2);
+  return pieza(geo, material, x, y, z, padre);
+}
+const grupo = (x, y, z, padre) => { const g = new THREE.Group(); g.position.set(x, y, z); padre.add(g); return g; };
+const capsula = (radio, largo) => new THREE.CapsuleGeometry(radio, largo, 4, 10);
+const punta = (radio, alto) => new THREE.ConeGeometry(radio, alto, 8);
+
+function crearHeroe() {
+  const raiz = new THREE.Group(), cuerpo = grupo(0, 0, 0, raiz);
+  const metal = (rug, mt = .85) => new THREE.MeshStandardMaterial({ envMap: reflejo, envMapIntensity: 1.5, metalness: mt, roughness: rug });
+  const acero = metal(.15), malla = metal(.65, .5);
+  malla.color.set(0x2b2a30); acero.color.set(0xe4ecff);
+  const M = Object.fromEntries(Object.keys(PIEZAS).map(k => [k, { armadura: metal(.3, .75), borde: metal(.22), gema: new THREE.MeshStandardMaterial({ color: 0xffffff }), auras: [] }]));
+  let armadura, borde, gema, pieza_ = 'pechera';
+  const usar = k => { pieza_ = k; ({ armadura, borde, gema } = M[k]); };
+  const aditivo = opacidad => new THREE.MeshBasicMaterial({ transparent: true, opacity: opacidad, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
+  const plumaA = aditivo(.75), plumaB = aditivo(.5), filo = aditivo(.55);
+  const aura = (tam, op, x, y, z, padre) => { const s = brillo(0xffffff, tam); s.material.opacity = op; s.position.set(x, y, z); padre.add(s); M[pieza_].auras.push(s); return s; };
+
+  /* piernas con rodillera y bota */
+  const rodillas = [];
+  const piernas = [-1, 1].map(l => {
+    const p = grupo(l * .25, 1.4, 0, cuerpo);
+    usar('pantalon');
+    pieza(capsula(.16, .42), malla, 0, -.32, 0, p);
+    placa([[-.2, .02], [.2, .02], [.15, -.52], [0, -.62], [-.15, -.52]], .14, armadura, 0, -.06, .13, p);
+    const r = grupo(0, -.68, 0, p); rodillas.push(r);
+    pieza(new THREE.OctahedronGeometry(.17), borde, 0, 0, .17, r);
+    pieza(new THREE.CylinderGeometry(.17, .21, .6, 8), armadura, 0, -.34, 0, r);
+    placa([[-.07, 0], [.07, 0], [.04, -.5], [-.04, -.5]], .05, borde, 0, -.08, .2, r);
+    usar('botas');
+    pieza(caja(.36, .2, .58), armadura, 0, -.65, .09, r);
+    pieza(new THREE.TorusGeometry(.2, .05, 8, 16), borde, 0, -.52, 0, r).rotation.x = Math.PI / 2;
+    pieza(punta(.12, .3), borde, 0, -.66, .48, r).rotation.x = Math.PI / 2;
+    return p;
+  });
+
+  /* cadera: cinturón y faldones */
+  usar('pantalon');
+  pieza(new THREE.CylinderGeometry(.37, .34, .24, 10), malla, 0, 1.45, 0, cuerpo);
+  pieza(new THREE.TorusGeometry(.37, .06, 8, 20), borde, 0, 1.55, 0, cuerpo).rotation.x = Math.PI / 2;
+  for (let i = 0; i < 7; i++) {
+    const g = grupo(0, 1.52, 0, cuerpo); g.rotation.y = i / 7 * Math.PI * 2;
+    const f = grupo(0, 0, .36, g); f.rotation.x = -.28;
+    placa([[-.15, 0], [.15, 0], [.12, -.42], [0, -.62], [-.12, -.42]], .05, armadura, 0, 0, 0, f);
+    placa([[-.05, 0], [.05, 0], [0, -.4]], .03, borde, 0, -.03, .06, f);
+  }
+  pieza(new THREE.OctahedronGeometry(.13), gema, 0, 1.54, .46, cuerpo);
+
+  /* torso */
+  usar('pechera');
+  pieza(new THREE.CylinderGeometry(.3, .32, .4, 10), malla, 0, 1.75, 0, cuerpo);
+  pieza(new THREE.CylinderGeometry(.56, .33, .68, 12), armadura, 0, 2.12, 0, cuerpo).scale.z = .72;
+  [-1, 1].forEach(l => {
+    placa([[0, .24], [l * .46, .3], [l * .38, -.1], [l * .06, -.24], [0, -.16]], .13, armadura, l * .03, 2.15, .37, cuerpo);
+    placa([[0, .24], [l * .46, .3], [l * .44, .22], [0, .15]], .05, borde, l * .03, 2.17, .47, cuerpo);
+  });
+  placa([[0, .3], [.1, .06], [0, -.38], [-.1, .06]], .07, borde, 0, 2.06, .47, cuerpo);
+  pieza(new THREE.OctahedronGeometry(.1), gema, 0, 2.16, .55, cuerpo);
+  aura(.75, .65, 0, 2.16, .62, cuerpo);
+  pieza(new THREE.TorusGeometry(.2, .07, 8, 18), borde, 0, 2.5, 0, cuerpo).rotation.x = Math.PI / 2;
+
+  /* casco */
+  usar('casco');
+  const cabeza = grupo(0, 2.76, 0, cuerpo);
+  pieza(new THREE.SphereGeometry(.27, 16, 12), armadura, 0, 0, 0, cabeza).scale.set(1, 1.1, 1.05);
+  pieza(caja(.34, .06, .1), gema, 0, .02, .25, cabeza);
+  placa([[-.2, 0], [-.06, -.03], [0, -.28], [.06, -.03], [.2, 0], [.12, -.22], [0, -.35], [-.12, -.22]], .07, borde, 0, -.02, .25, cabeza);
+  placa([[0, .5], [.08, .1], [0, -.03], [-.08, .1]], .06, borde, 0, .2, .17, cabeza);
+  [-1, 1].forEach(l => placa([[0, 0], [l * .2, .12], [l * .5, .56], [l * .22, .34], [0, .16]], .06, borde, l * .22, .04, 0, cabeza));
+  for (let i = 0; i < 4; i++) pieza(punta(.07, .38 - i * .05), armadura, 0, .3 - i * .08, -.08 - i * .12, cabeza).rotation.x = -.5 - i * .3;
+
+  /* hombreras en tres capas con púas */
+  usar('pechera');
+  [-1, 1].forEach(l => {
+    const h = grupo(l * .62, 2.42, 0, cuerpo);
+    [[.36, 0, 0], [.31, .09, -.15], [.25, .16, -.3]].forEach(([radio, x, y], i) => {
+      const c = pieza(new THREE.SphereGeometry(radio, 14, 8, 0, Math.PI * 2, 0, Math.PI * .55), i === 1 ? borde : armadura, l * x, y, 0, h);
+      c.rotation.z = -l * (.28 + i * .26); c.material.side = THREE.DoubleSide;
+    });
+    [[.1, .36, .5, .5], [.3, .22, 1.0, .4], [.02, .4, .12, .34]].forEach(([x, y, giro, alto]) => pieza(punta(.08, alto), borde, l * x, y, 0, h).rotation.z = -l * giro);
+    pieza(new THREE.OctahedronGeometry(.09), gema, l * .12, .12, .33, h);
+  });
+
+  /* brazos: codo, guantelete y mano */
+  function brazo(l) {
+    usar('guantes');
+    const b = grupo(l * .7, 2.3, 0, cuerpo);
+    pieza(capsula(.13, .32), malla, l * .07, -.28, 0, b);
+    pieza(new THREE.OctahedronGeometry(.15), borde, l * .1, -.55, -.07, b);
+    pieza(new THREE.CylinderGeometry(.19, .12, .46, 8), armadura, l * .11, -.79, .04, b);
+    pieza(punta(.07, .32), borde, l * .26, -.68, -.04, b).rotation.z = -l * 1.1;
+    pieza(new THREE.SphereGeometry(.12, 8, 6), malla, l * .11, -1.07, .07, b);
+    return b;
+  }
+  const brazoLibre = brazo(-1), brazoEspada = brazo(1);
+  [brazoLibre, brazoEspada].forEach((b, i) => { usar('guantes'); aura(.55, .2, (i ? .11 : -.11), -.82, .1, b); });
+  usar('casco'); aura(.7, .2, 0, .15, .1, cabeza);
+  piernas.forEach(p => { usar('pantalon'); aura(.55, .2, 0, -.3, .18, p); });
+  rodillas.forEach(r => { usar('botas'); aura(.55, .2, 0, -.6, .15, r); });
+
+  /* espada grande, sostenida en la mano derecha */
+  usar('arma');
+  const espada = grupo(.11, -1.07, .07, brazoEspada); espada.rotation.x = .42;
+  pieza(new THREE.CylinderGeometry(.05, .05, .46, 8), malla, 0, 0, .02, espada).rotation.x = Math.PI / 2;
+  pieza(new THREE.OctahedronGeometry(.1), borde, 0, 0, -.25, espada);
+  const hoja = grupo(0, 0, .3, espada); hoja.rotation.x = Math.PI / 2;   // el contorno se dibuja a lo largo de Y
+  placa([[-.1, 0], [-.19, .22], [-.11, .36], [-.14, 1.35], [-.23, 1.62], [0, 2.15], [.23, 1.62], [.14, 1.35], [.11, .36], [.19, .22], [.1, 0]], .05, acero, 0, 0, 0, hoja);
+  placa([[-.035, .1], [.035, .1], [.025, 1.65], [0, 1.85], [-.025, 1.65]], .1, gema, 0, 0, 0, hoja);
+  [-1, 1].forEach(l => placa([[0, -.06], [l * .22, -.02], [l * .46, .26], [l * .24, .13], [0, .12]], .09, borde, 0, -.03, 0, hoja));
+  pieza(new THREE.OctahedronGeometry(.12), gema, 0, .03, 0, hoja);
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(.75, 2.3), filo); halo.position.y = 1.15; halo.rotation.y = Math.PI / 2; hoja.add(halo);
+  filo.map = texBrillo;
+  [.6, 1.15, 1.7].forEach(y => aura(.75, .28, 0, y, 0, hoja));
+
+  /* alas: hueso metálico y dos capas de plumas de luz */
+  usar('alas');
+  const pluma = (largo, ancho) => {
+    const f = new THREE.Shape(); f.moveTo(0, 0);
+    f.quadraticCurveTo(largo * .45, ancho, largo, 0); f.quadraticCurveTo(largo * .5, -ancho * .45, 0, 0);
+    return new THREE.ShapeGeometry(f, 8);
+  };
+  const alas = [-1, 1].map(l => {
+    const a = grupo(l * .22, 2.28, -.36, cuerpo), plano = grupo(0, 0, 0, a);
+    plano.scale.set(l * .85, .85, .85);
+    const curva = new THREE.CatmullRomCurve3([[0, 0, 0], [.55, .65, -.1], [1.35, 1.12, -.2], [2.15, 1.02, -.3]].map(p => new THREE.Vector3(...p)));
+    pieza(new THREE.TubeGeometry(curva, 18, .065, 7), borde, 0, 0, 0, plano);
+    pieza(punta(.09, .42), borde, 2.34, .98, -.32, plano).rotation.z = -1.75;
+    for (let i = 0; i < 11; i++) {
+      const k = i / 10, base = curva.getPoint(.12 + k * .88);
+      const largo = 1.05 + Math.sin(k * 2.6) * .85, giro = -1.55 + k * 1.5;
+      const f = new THREE.Mesh(pluma(largo, .24), plumaA); f.position.copy(base); f.rotation.z = giro; plano.add(f);
+      const f2 = new THREE.Mesh(pluma(largo * 1.3, .13), plumaB); f2.position.copy(base); f2.position.z -= .05; f2.rotation.z = giro - .08; plano.add(f2);
+      if (i % 3 === 1) aura(.8, .2, base.x + Math.cos(giro) * largo * .5, base.y + Math.sin(giro) * largo * .5, base.z, plano);
+    }
+    return a;
+  });
+
+  const aro = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), aditivo(.35));
+  aro.material.map = texBrillo; aro.rotation.x = -Math.PI / 2; aro.position.y = .05; raiz.add(aro);
+
+  const HIERRO = { armadura: '#55575e', borde: '#8f8a80', gema: '#6b7078', ala: '#888888', estela: '#aaaaaa' };
+  function vestir(equipo, sets, suma) {
+    for (const [k, m] of Object.entries(M)) {
+      const it = equipo[k], s = it ? sets[it.set] : HIERRO, n = it ? it.nivel : 0;
+      const luzNivel = Math.max(Math.max(0, n - 6) / 9, it ? [0, .16, .3][it.tipo] : 0);   // desde +7 la pieza empieza a brillar
+      m.armadura.color.set(s.armadura); m.borde.color.set(s.borde);
+      m.gema.color.set(s.gema); m.gema.emissive.set(s.gema); m.gema.emissiveIntensity = it ? 1.4 + luzNivel * 1.6 : .1;
+      m.armadura.emissive.set(s.ala); m.armadura.emissiveIntensity = luzNivel * .28;
+      m.borde.emissive.set(s.estela); m.borde.emissiveIntensity = luzNivel * .35;
+      m.auras.forEach(a => { a.material.color.set(s.ala); a.visible = !!it; a.material.opacity = Math.min(.85, .22 + luzNivel * .6); a.scale.setScalar((k === 'pechera' ? .75 : .75) * (1 + luzNivel * .5)); });
+      if (k === 'arma') { filo.color.set(s.estela); filo.opacity = it ? .3 + luzNivel * .6 : 0; }
+      if (k === 'alas') { plumaA.color.set(s.ala); plumaB.color.set(s.estela); alas.forEach(a => a.visible = !!it); plumaA.opacity = .65 + luzNivel * .3; }
+    }
+    const casco = equipo.casco;
+    aro.visible = suma.completo;
+    if (suma.completo) { aro.material.color.set(sets[casco.set].ala); aro.material.opacity = .25 + Math.max(0, suma.menor - 9) * .1; }
+  }
+  escena.add(raiz);
+  return { raiz, cuerpo, piernas, rodillas, alas, brazoEspada, brazoLibre, vestir };
+}
+const modelo = crearHeroe();
+const heroe = { ...D.heroe, hp: D.heroe.vida, mp: D.heroe.energia, nivel: 1, xp: 0, destino: null, objetivo: null, recarga: 0, tajo: 0, giro: 0, pose: 0, esperas: D.poderes.map(() => 0), elegido: 0, muerto: false };
+const pociones = { ...D.pociones };
+/* ---------- Monstruos ---------- */
+/* Piezas compartidas entre todos los monstruos */
+const texRoca = pintar(128, g => {
+  g.fillStyle = '#8d9088'; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 900; i++) { g.fillStyle = `hsl(${azar(60, 130)} 8% ${azar(25, 70)}% / .6)`; g.fillRect(azar(0, 128), azar(0, 128), azar(1, 7), azar(1, 5)); }
+});
+const bestia = {
+  piel: mat(0x6d766a, { map: texRoca, roughness: .95 }),
+  sombra: mat(0x454b45, { map: texRoca, roughness: 1 }),
+  hueso: mat(0xd8cfb4, { roughness: .6 }),
+  fuego: mat(0xffb030, { emissive: 0xff7a00, emissiveIntensity: 1.8 }),
+  roca: new THREE.IcosahedronGeometry(1, 0), bulto: new THREE.DodecahedronGeometry(1),
+  cuerno: new THREE.ConeGeometry(1, 1, 7), ojo: new THREE.SphereGeometry(1, 8, 6)
+};
+const paletas = new Map();
+function paleta(tipo) {
+  if (!paletas.has(tipo.nombre)) paletas.set(tipo.nombre, {
+    ...bestia, piel: mat(tipo.color, { map: texRoca, roughness: .95 }), sombra: mat(new THREE.Color(tipo.color).multiplyScalar(.62), { map: texRoca, roughness: 1 }),
+    fuego: mat(tipo.fuego, { emissive: tipo.fuego, emissiveIntensity: 1.6 })
+  });
+  return paletas.get(tipo.nombre);
+}
+function crearMonstruo(tipo) {
+  const b_ = paleta(tipo);
+  const raiz = new THREE.Group();
+  const bulto = (geo, material, [x, y, z], [a, b, c], padre) => { const m = pieza(geo, material, x, y, z, padre); m.scale.set(a, b, c); return m; };
+  const torso = grupo(0, 0, 0, raiz);
+  bulto(b_.bulto, b_.sombra, [0, .95, 0], [.48, .42, .4], torso);
+  bulto(b_.roca, b_.piel, [0, 1.55, .05], [.88, .72, .66], torso);
+  bulto(b_.bulto, b_.piel, [0, 1.85, -.3], [.62, .5, .48], torso);
+  bulto(b_.bulto, b_.sombra, [0, 2.02, .55], [.38, .34, .36], torso);       // cabeza
+  bulto(b_.bulto, b_.piel, [0, 1.82, .72], [.3, .14, .24], torso);          // mandíbula
+  bulto(b_.bulto, b_.piel, [0, 2.24, .68], [.38, .11, .22], torso);         // ceño
+  bulto(b_.ojo, b_.fuego, [0, 1.5, .68], [.17, .22, .1], torso);            // núcleo
+  const luz = brillo(tipo.fuego, 1.25); luz.position.set(0, 1.5, .8); luz.material.opacity = .55; torso.add(luz);
+  [-1, 1].forEach(l => {
+    bulto(b_.ojo, b_.fuego, [l * .15, 2.1, .88], [.075, .055, .05], torso);
+    bulto(b_.cuerno, b_.hueso, [l * .38, 2.42, .45], [.13, .55, .13], torso).rotation.z = -l * .75;
+    bulto(b_.cuerno, b_.hueso, [l * .62, 2.74, .45], [.075, .42, .075], torso).rotation.z = -l * .15;
+    bulto(b_.cuerno, b_.hueso, [l * .13, 1.9, .93], [.045, .2, .045], torso);   // colmillos
+    bulto(b_.cuerno, b_.fuego, [l * .32, 2.4, -.42], [.13, .55, .13], torso).rotation.set(-.6, 0, -l * .35);
+  });
+  const brazos = [-1, 1].map(l => {
+    const b = grupo(l * .9, 1.85, 0, torso);
+    bulto(b_.roca, b_.piel, [l * .08, .05, 0], [.42, .38, .38], b);
+    bulto(b_.bulto, b_.sombra, [l * .22, -.38, .06], [.2, .36, .2], b);
+    bulto(b_.roca, b_.piel, [l * .3, -.88, .18], [.3, .46, .3], b);
+    bulto(b_.bulto, b_.sombra, [l * .33, -1.34, .26], [.34, .26, .34], b);
+    [-1, 0, 1].forEach(d => bulto(b_.cuerno, b_.hueso, [l * .33 + d * .17, -1.48, .56], [.065, .3, .065], b).rotation.x = 1.95);
+    return b;
+  });
+  const patas = [-1, 1].map(l => {
+    const p = grupo(l * .36, .85, 0, raiz);
+    bulto(b_.bulto, b_.piel, [0, -.28, 0], [.27, .38, .28], p);
+    bulto(b_.roca, b_.sombra, [0, -.67, .14], [.32, .2, .42], p);
+    return p;
+  });
+  raiz.scale.setScalar(tipo.escala);
+  escena.add(raiz);
+  const m = { raiz, torso, brazos, patas, tipo, hp: 0, vivo: false, reloj: 0, golpe: 0, fase: azar(0, 6), et: etiqueta(`<span>${tipo.nombre} · nv ${tipo.nivel}</span><i><b></b></i>`) };
+  raiz.traverse(o => o.userData.m = m);
+  return m;
+}
+function animarBestia(m, andando, t) {
+  const paso = andando ? Math.sin(t * 8 + m.fase) : 0, ataca = Math.max(0, m.golpe - 1.05) / .35;
+  m.patas.forEach((p, i) => p.rotation.x = paso * (i ? -.55 : .55));
+  m.brazos.forEach((b, i) => b.rotation.x = andando ? paso * (i ? .5 : -.5) : ataca > 0 ? -Math.sin(ataca * Math.PI) * 1.8 : Math.sin(t * 2 + m.fase + i) * .08);
+  m.torso.position.y = andando ? Math.abs(paso) * .1 : Math.sin(t * 2 + m.fase) * .04;
+}
+const monstruos = [];
+const mundo = crearMundo({ THREE, escena, suelo, texPiedra: textura, pintar, pieza, mat, caja, brillo, etiqueta: h => etiqueta(h), azar, llamas, sol, cielo, zonas: D.zonas, LIMITE });
+mundo.mostrar('ciudad');
+function aparecer(m) {
+  let x, z;
+  const zona = D.zonas[mundo.zona()];
+  do { x = azar(-27, 27); z = azar(-27, 27); } while (Math.hypot(x - modelo.raiz.position.x, z - modelo.raiz.position.z) < 11 || Math.hypot(x - zona.llegada[0], z - zona.llegada[1]) < 11 || zona.portales.some(p => Math.hypot(x - p.x, z - p.z) < 6));
+  m.raiz.position.set(x, 0, z); m.hp = m.tipo.vida; m.vivo = true; m.raiz.visible = true;
+}
+
+/* ---------- Etiquetas, mensajes y efectos ---------- */
+function etiqueta(html) { const e = document.createElement('div'); e.className = 'et'; e.innerHTML = html; $('#etiquetas').append(e); return e; }
+const v = new THREE.Vector3();
+function ubicar(el, pos, alto) {
+  v.copy(pos); v.y += alto; v.project(camara);
+  el.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px,${(1 - v.y) / 2 * innerHeight}px) translate(-50%,-100%)`;
+}
+const efectos = [];
+let polvo = 0;
+function destello(x, y, z, color, tam, dura) {
+  const s = brillo(color, tam); s.position.set(x, y, z); escena.add(s);
+  efecto(dura, k => { s.material.opacity = 1 - k; s.scale.setScalar(tam * (1 - k * .5)); }, () => { escena.remove(s); s.material.dispose(); });
+}
+function efecto(dura, paso, fin) { efectos.push({ t: 0, dura, paso, fin }); }
+function numero(pos, texto, color) {
+  const e = document.createElement('div'); e.className = 'golpe'; e.textContent = texto; e.style.color = color; $('#etiquetas').append(e);
+  const base = pos.clone();
+  efecto(.8, k => { ubicar(e, base, 2.8 + k * 1.6); e.style.opacity = 1 - k * k; }, () => e.remove());
+}
+function anillo(pos, color, radio, dura = .45, y = .2) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(.65, 1, 48), new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(pos.x, y, pos.z); escena.add(m);
+  efecto(dura, k => { m.scale.setScalar(.3 + k * radio); m.material.opacity = 1 - k; }, () => { escena.remove(m); m.geometry.dispose(); m.material.dispose(); });
+}
+const geoChispa = new THREE.OctahedronGeometry(.1);
+function chispas(pos, color, n = 10) {
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(geoChispa, new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending }));
+    const d = new THREE.Vector3(azar(-3, 3), azar(1, 5), azar(-3, 3)), o = pos.clone().setY(1.4); escena.add(m);
+    efecto(.5, k => { m.position.copy(o).addScaledVector(d, k * .6); m.position.y -= k * k * 1.5; m.material.opacity = 1 - k; }, () => { escena.remove(m); m.material.dispose(); });
+  }
+}
+function registrar(texto) {
+  const e = document.createElement('div'); e.textContent = texto; $('#registro').append(e);
+  while ($('#registro').children.length > 4) $('#registro').firstChild.remove();
+  setTimeout(() => e.remove(), 7000);
+}
+
+/* ---------- Sonido y música propios, generados por código ---------- */
+let audio, salida, silencio = false;
+function iniciarAudio() {
+  if (audio) { audio.resume(); return; }
+  audio = new (window.AudioContext || window.webkitAudioContext)();
+  salida = audio.createGain(); salida.gain.value = silencio ? 0 : 1; salida.connect(audio.destination);
+  const acordes = [[110, 164.8, 220, 261.6], [87.3, 130.8, 174.6, 220], [130.8, 196, 261.6, 329.6], [98, 146.8, 196, 246.9]];
+  let paso = 0;
+  const compas = () => {
+    if (audio.state !== 'running') return;
+    const a = acordes[paso++ % 4];
+    a.forEach(f => nota(f, 4.2, 'triangle', .035, f, 1.2));
+    [0, 1, 2, 3, 2, 1].forEach((i, n) => nota(a[i] * 2, .7, 'sine', .03, a[i] * 2, .02, n * .65));
+    nota(70, .5, 'sine', .12, 35); nota(70, .5, 'sine', .08, 35, .01, 2);
+  };
+  audio.resume().then(compas); setInterval(compas, 4000);
+}
+function nota(f, dura, tipo, vol, fin = f, ataque = .01, despues = 0) {
+  if (!audio) return;
+  const t = audio.currentTime + despues, o = audio.createOscillator(), a = audio.createGain();
+  o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(fin, t + dura);
+  a.gain.setValueAtTime(.0001, t); a.gain.exponentialRampToValueAtTime(vol, t + ataque); a.gain.exponentialRampToValueAtTime(.0001, t + dura);
+  o.connect(a).connect(salida); o.start(t); o.stop(t + dura);
+}
+const son = {
+  tajo: () => nota(520, .14, 'sawtooth', .09, 110),
+  torbellino: () => { nota(120, .8, 'sawtooth', .18, 900, .1); nota(900, .7, 'square', .06, 90, .02, .12); },
+  abanico: () => { nota(260, .9, 'sawtooth', .2, 45, .03); nota(70, .7, 'square', .12, 35); [0, 1, 2, 3, 4].forEach(i => nota(azar(500, 900), .25, 'sawtooth', .05, 120, .01, i * .07)); },
+  estela: () => { nota(300, .45, 'sine', .16, 1800, .02); nota(1500, .5, 'triangle', .07, 400, .02, .1); },
+  zona: () => { nota(55, 1.4, 'sawtooth', .2, 110, .25); [0, 1, 2, 3, 4].forEach(i => nota(180, .35, 'square', .05, 70, .01, .4 + i * .6)); },
+  rugido: () => { nota(90, 1.5, 'sawtooth', .22, 45, .2); nota(135, 1.3, 'square', .08, 60, .25, .05); },
+  tesoro: () => [523, 784, 1047, 1319, 1568].forEach((f, i) => nota(f, .9, 'triangle', .13, f, .02, i * .11)),
+  dano: () => nota(140, .2, 'square', .07, 60),
+  pocion: () => nota(420, .25, 'sine', .12, 880),
+  nivel: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, .6, 'triangle', .14, f, .02, i * .13))
+};
+
+/* ---------- Combate ---------- */
+function herirMonstruo(m, cantidad) {
+  const d = Math.round(cantidad * azar(.85, 1.2));
+  m.hp -= d; numero(m.raiz.position, d, '#ffd96a'); chispas(m.raiz.position, 0xffaa33);
+  if (m.hp > 0) return;
+  m.vivo = false; heroe.hp = Math.min(vidaMax(), heroe.hp + vidaMax() * suma.extra.robo / 100);
+  if (m.jefe) { ganar(m.tipo.experiencia); dragonCae(m); guardarPartida(); return; }
+  m.raiz.visible = false; m.reloj = m.tipo.reaparece;
+  if (heroe.objetivo === m) heroe.objetivo = null;
+  chispas(m.raiz.position, 0x99ffcc, 22); ganar(m.tipo.experiencia); botin(m.raiz.position, m.tipo.nivel);
+  registrar(`Derrotaste: ${m.tipo.nombre} (+${m.tipo.experiencia} exp)`);
+}
+function herirHeroe(base) {
+  if (heroe.muerto) return;
+  const dano = Math.max(1, Math.round(base * azar(.8, 1.2) * 100 / (100 + defensa()) * (1 - suma.reduccion / 100)));
+  heroe.hp -= dano; numero(modelo.raiz.position, dano, '#ff6a5a'); son.dano();
+  if (heroe.hp <= 0) { heroe.hp = 0; heroe.muerto = true; heroe.objetivo = heroe.destino = null; modelo.cuerpo.rotation.z = 1.4; $('#caido').style.display = 'grid'; }
+}
+const meta = () => Math.round(D.progreso.base * Math.pow(heroe.nivel, D.progreso.curva));
+function ganar(x) {
+  heroe.xp += x;
+  while (heroe.xp >= meta()) {
+    heroe.xp -= meta(); heroe.nivel++; heroe.vida += D.progreso.vidaPorNivel; heroe.energia += D.progreso.energiaPorNivel; estado.puntos += D.progreso.puntosPorNivel;
+    registrar(`+${D.progreso.puntosPorNivel} puntos para repartir (tecla C)`);
+    heroe.hp = vidaMax(); heroe.mp = energiaMax(); son.nivel(); anillo(modelo.raiz.position, 0xffd96a, 5, 1);
+    $('#aviso').textContent = `¡Nivel ${heroe.nivel}!`; $('#aviso').style.opacity = 1; setTimeout(() => $('#aviso').style.opacity = 0, 1800);
+  }
+}
+/* ---------- Poderes ---------- */
+const cursor = new THREE.Vector3(0, 0, 6);
+let conMouse = false;
+function mirarCursor(e) {
+  puntero.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
+  rayo.setFromCamera(puntero, camara);
+  const p = rayo.intersectObject(suelo)[0];
+  if (p) cursor.set(p.point.x, 0, p.point.z);
+}
+const casillas = D.poderes.map((p, i) => {
+  const b = document.createElement('button');
+  b.className = 'casilla'; b.title = p.nombre; b.setAttribute('aria-label', p.nombre);
+  b.innerHTML = `<kbd>${i + 1}</kbd>${p.icono}<span></span>`;
+  b.onclick = () => { iniciarAudio(); usarPoder(i); };
+  $('#poderes').append(b);
+  return b;
+});
+
+/* Hacia dónde sale el poder: el monstruo marcado, el mouse o (en pantalla táctil) el más cercano */
+function blanco() {
+  if (heroe.objetivo) return heroe.objetivo.raiz.position.clone();
+  if (conMouse) return cursor.clone();
+  const yo = modelo.raiz.position;
+  const cerca = monstruos.filter(m => m.vivo).sort((a, b) => a.raiz.position.distanceTo(yo) - b.raiz.position.distanceTo(yo))[0];
+  if (cerca && cerca.raiz.position.distanceTo(yo) < 18) return cerca.raiz.position.clone();
+  return new THREE.Vector3(Math.sin(modelo.raiz.rotation.y), 0, Math.cos(modelo.raiz.rotation.y)).multiplyScalar(6).add(yo);
+}
+const vivos = () => monstruos.filter(m => m.vivo);
+const difAngulo = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+
+const lanzar = {
+  torbellino(p, dano) {
+    const c = modelo.raiz.position;
+    heroe.giro = .55;
+    anillo(c, 0xff7722, p.radio); anillo(c, 0x66bbff, p.radio * .8, .65, 1.2); anillo(c, 0xffe08a, p.radio * .55, .8, 2); chispas(c, 0xff8833, 30);
+    vivos().filter(m => m.raiz.position.distanceTo(c) <= p.radio).forEach(m => herirMonstruo(m, dano));
+  },
+
+  abanico(p, dano, dir) {
+    const o = modelo.raiz.position.clone(), grupo = new THREE.Group();
+    grupo.position.set(o.x, .9, o.z); escena.add(grupo);
+    const mats = [];
+    const rayos = Array.from({ length: 9 }, (_, i) => {
+      const brazo = new THREE.Group(); brazo.rotation.y = dir + (i / 8 - .5) * p.apertura; grupo.add(brazo);
+      const largo = p.alcance * azar(.85, 1.05);
+      [[1.15, 0xff4a08], [.4, 0xffc050]].forEach(([ancho, color]) => {
+        const geo = new THREE.PlaneGeometry(ancho, largo); geo.rotateX(Math.PI / 2); geo.translate(0, 0, largo / 2 + .6);
+        const material = new THREE.MeshBasicMaterial({ map: texRayo, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+        mats.push(material); brazo.add(new THREE.Mesh(geo, material));
+      });
+      return brazo;
+    });
+    efecto(.85, k => {
+      const crece = Math.min(1, k * 3.5);
+      rayos.forEach((r, i) => r.scale.set(1 + Math.sin(k * 45 + i) * .25, 1, crece));
+      mats.forEach(m => m.opacity = k < .55 ? 1 : (1 - k) / .45);
+    }, () => { escena.remove(grupo); grupo.traverse(x => x.geometry?.dispose()); mats.forEach(m => m.dispose()); });
+    anillo(o, 0xff6a10, 3);
+    vivos().forEach(m => {
+      const dx = m.raiz.position.x - o.x, dz = m.raiz.position.z - o.z, d = Math.hypot(dx, dz);
+      if (d <= p.alcance && (d < 2 || Math.abs(difAngulo(Math.atan2(dx, dz), dir)) <= p.apertura / 2 + .12)) herirMonstruo(m, dano);
+    });
+  },
+
+  estela(p, dano, dir) {
+    const o = modelo.raiz.position.clone(), ade = new THREE.Vector3(Math.sin(dir), 0, Math.cos(dir)), lado = new THREE.Vector3(ade.z, 0, -ade.x);
+    const heridos = new Set(), punto = new THREE.Vector3();
+    let antes = 0;
+    efecto(.6, k => {
+      for (let s = antes; s < k; s += .012) {   // puntos seguidos para que la cola no se corte
+        punto.copy(o).addScaledVector(ade, 1 + s * p.alcance).addScaledVector(lado, Math.sin(s * 22) * .7);
+        destello(punto.x, 1.4 + Math.cos(s * 17) * .3, punto.z, 0xff5a20, 1.5, .5);
+        destello(punto.x, 1.4 + Math.cos(s * 17) * .3, punto.z, 0xdff0ff, .65, .35);
+      }
+      antes = k;
+      const avance = 1 + k * p.alcance;
+      vivos().forEach(m => {
+        v.subVectors(m.raiz.position, o); v.y = 0;
+        const a = v.dot(ade);
+        if (!heridos.has(m) && a > 0 && a <= avance + .5 && Math.abs(v.dot(lado)) <= p.ancho) { heridos.add(m); herirMonstruo(m, dano); }
+      });
+    }, () => {});
+  },
+
+  zona(p, dano, dir, hacia) {
+    const o = modelo.raiz.position;
+    v.subVectors(hacia, o); v.y = 0; if (v.length() > 12) v.setLength(12);
+    const centro = new THREE.Vector3().addVectors(o, v).setY(0);
+    const celdas = [];
+    for (let fila = -9; fila <= 9; fila++) for (let col = -9; col <= 9; col++) {
+      const x = (col + (fila & 1) * .5) * .55, z = fila * .48, ang = Math.atan2(z, x);
+      if (Math.hypot(x, z) < p.radio * (.86 + Math.sin(ang * 3 + 1) * .1 + Math.sin(ang * 5) * .06)) celdas.push([x, z]);
+    }
+    const geo = new THREE.CircleGeometry(.29, 6); geo.rotateX(-Math.PI / 2);
+    const material = new THREE.MeshBasicMaterial({ color: 0xe0100c, transparent: true, opacity: 0, depthWrite: false });
+    const malla = new THREE.InstancedMesh(geo, material, celdas.length), molde = new THREE.Object3D();
+    celdas.forEach(([x, z], i) => { molde.position.set(x, 0, z); molde.updateMatrix(); malla.setMatrixAt(i, molde.matrix); });
+    malla.position.set(centro.x, .07, centro.z); escena.add(malla);
+    let proximo = 0;
+    efecto(p.dura, k => {
+      const t = k * p.dura;
+      material.opacity = Math.min(1, t * 5, (p.dura - t) * 2) * (.62 + Math.sin(t * 9) * .12);
+      if (Math.random() < .5) destello(centro.x + azar(-3, 3), azar(.2, 1.8), centro.z + azar(-3, 3), 0xff2a18, azar(.4, 1), .4);
+      if (t >= proximo && k < 1) { proximo += .6; vivos().filter(m => m.raiz.position.distanceTo(centro) <= p.radio).forEach(m => herirMonstruo(m, dano)); }
+    }, () => { escena.remove(malla); malla.dispose(); geo.dispose(); material.dispose(); });
+  }
+};
+
+function usarPoder(i) {
+  const p = D.poderes[i];
+  if (heroe.muerto) return;
+  heroe.elegido = i;
+  if (heroe.esperas[i] > 0) return;
+  if (heroe.mp < p.costo) { registrar('No tienes suficiente energía'); return; }
+  heroe.mp -= p.costo; heroe.esperas[i] = p.espera; son[p.id]();
+  const hacia = blanco(), yo = modelo.raiz.position;
+  const dir = Math.atan2(hacia.x - yo.x, hacia.z - yo.z);
+  if (p.id !== 'torbellino') { modelo.raiz.rotation.y = dir; heroe.pose = .3; heroe.destino = null; apretado = false; }
+  lanzar[p.id](p, ataque() * p.multiplicador * (1 + estado.atributos.energiaP * .006), dir, hacia);
+}
+function pocion(tipo) {
+  const lleno = tipo === 'vida' ? heroe.hp >= vidaMax() : heroe.mp >= energiaMax();
+  if (heroe.muerto || !pociones[tipo] || lleno) return;
+  pociones[tipo]--; son.pocion(); anillo(modelo.raiz.position, tipo === 'vida' ? 0xff4444 : 0x4488ff, 2);
+  if (tipo === 'vida') heroe.hp = Math.min(vidaMax(), heroe.hp + vidaMax() * .5);
+  else heroe.mp = Math.min(energiaMax(), heroe.mp + energiaMax() * .6);
+}
+$('#revivir').onclick = () => {
+  Object.assign(heroe, { muerto: false, hp: vidaMax(), mp: energiaMax() });
+  pociones.vida = Math.max(5, pociones.vida); pociones.energia = Math.max(5, pociones.energia);
+  modelo.cuerpo.rotation.z = 0; $('#caido').style.display = 'none';
+  viajar('ciudad');
+};
+
+/* ---------- Controles ---------- */
+const rayo = new THREE.Raycaster(), puntero = new THREE.Vector2();
+let apretado = false;
+function apuntar(e, nuevo) {
+  if (heroe.muerto) return;
+  mirarCursor(e);
+  if (nuevo) {
+    heroe.npc = null;
+    const vecino = rayo.intersectObjects(mundo.aqui().npcs.map(n => n.raiz))[0];
+    if (vecino) {
+      const n = vecino.object.userData.npc, frente = n.raiz.position.clone(); frente.addScaledVector(frente.clone().negate().normalize(), 2.6);
+      heroe.npc = n; heroe.destino = frente; heroe.objetivo = null; apretado = false; return;
+    }
+    const toque = rayo.intersectObjects(monstruos.filter(m => m.vivo).map(m => m.raiz))[0];
+    if (toque) { heroe.objetivo = toque.object.userData.m; heroe.destino = null; apretado = false; return; }
+  }
+  const p = rayo.intersectObject(suelo)[0];
+  if (!p) return;
+  p.point.y = 0;
+  if (p.point.length() > LIMITE) p.point.setLength(LIMITE);
+  heroe.destino = p.point; heroe.objetivo = null;
+  if (nuevo) anillo(p.point, 0x77ddff, 1, .35, .08);
+}
+lienzoJuego.addEventListener('pointerdown', e => { iniciarAudio(); conMouse = e.pointerType === 'mouse'; if (e.button === 2) { mirarCursor(e); return usarPoder(heroe.elegido); } apretado = true; apuntar(e, true); });
+lienzoJuego.addEventListener('pointermove', e => { conMouse = e.pointerType === 'mouse'; if (conMouse) mirarCursor(e); if (apretado) apuntar(e, false); });
+addEventListener('pointerup', () => apretado = false);
+addEventListener('pointercancel', () => apretado = false);
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('wheel', e => zoom = Math.min(1.5, Math.max(.65, zoom + Math.sign(e.deltaY) * .08)), { passive: true });
+addEventListener('keydown', e => {
+  if (e.repeat) return;
+  if (e.key === 'Escape') { verMapa(false); return mochila.cerrar(); }
+  if (e.key === 'Tab') { e.preventDefault(); if (!mochila.abierta()) verMapa(); return; }
+  const pantalla = { v: 'bolso', i: 'bolso', c: 'personaje', m: 'mapas', g: 'clan' }[e.key.toLowerCase()];
+  if (pantalla && !e.ctrlKey && !e.metaKey && !e.altKey) { verMapa(false); return abrirPantalla(pantalla); }
+  if (mochila.abierta()) return;
+  iniciarAudio();
+  const k = e.key.toLowerCase();
+  if (D.poderes[+k - 1]) usarPoder(+k - 1); if (k === 'q') pocion('vida'); if (k === 'w') pocion('energia');
+});
+$('#pVida').onclick = () => { iniciarAudio(); pocion('vida'); };
+$('#pEnergia').onclick = () => { iniciarAudio(); pocion('energia'); };
+$('#sonido').onclick = () => { silencio = !silencio; iniciarAudio(); salida.gain.value = silencio ? 0 : 1; $('#sonido').textContent = silencio ? '🔇' : '🔊'; };
+
+/* ---------- Partida: equipo, mochila, botín y guardado ---------- */
+const CLAVE = 'partida-v2', ANTERIOR = 'partida-v1';
+const nuevoEstado = () => ({
+  equipo: { ...Object.fromEntries(ARMADURA.map(p => [p, crearItem(p, 0)])), arma: crearItem('arma', 0), alas: null },
+  mochila: [crearItem('alas', 0), crearItem('arma', 1)],
+  oro: 300, gemas: 10, cofres: [0, 0, 0, 0, 0], baul: [], puntos: 0, atributos: { fuerza: 0, agilidad: 0, vitalidad: 0, energiaP: 0 }
+});
+const estado = nuevoEstado();
+let borrando = false;
+try {
+  const nueva = localStorage.getItem(CLAVE);
+  const g = JSON.parse(nueva ?? localStorage.getItem(ANTERIOR));
+  if (!nueva && g) {   // objetos de las 6 calidades antiguas: las comunes quedan Normales y el resto Excelentes
+    [...Object.values(g.equipo ?? {}), ...(g.mochila ?? [])].forEach(it => {
+      if (!it) return;
+      it.tipo = it.calidad > 0 ? 1 : 0;
+      it.opciones = it.tipo ? sortearOpciones(it.pieza, Math.min(3, Math.ceil(it.calidad / 2))) : [];
+      delete it.calidad;
+    });
+  }
+  const sano = it => it && PIEZAS[it.pieza] && D.sets[it.set] && TIPOS[it.tipo] && Array.isArray(it.opciones) && it.opciones.every(o => OPCIONES[o]) && Number.isInteger(it.nivel) && it.nivel >= 0 && it.nivel <= 15;
+  if (g && g.equipo && Array.isArray(g.mochila)) {
+    estado.equipo = Object.fromEntries(Object.keys(PIEZAS).map(k => [k, sano(g.equipo[k]) && g.equipo[k].pieza === k ? g.equipo[k] : null]));
+    estado.mochila = g.mochila.filter(sano);
+    estado.oro = +g.oro || 0; estado.gemas = +g.gemas || 0;
+    if (Array.isArray(g.cofres)) estado.cofres = estado.cofres.map((_, i) => Math.max(0, Math.floor(+g.cofres[i] || 0)));
+    for (const k of ['nivel', 'xp']) if (Number.isFinite(g.heroe?.[k])) heroe[k] = g.heroe[k];
+    // vida y energía base según el nivel; el resto depende de los puntos repartidos
+    heroe.vida = D.heroe.vida + (heroe.nivel - 1) * D.progreso.vidaPorNivel; heroe.energia = D.heroe.energia + (heroe.nivel - 1) * D.progreso.energiaPorNivel;
+    if (g.atributos) {
+      for (const k in estado.atributos) estado.atributos[k] = Math.max(0, Math.floor(+g.atributos[k] || 0));
+      estado.puntos = Math.max(0, Math.floor(+g.puntos || 0));
+    } else estado.puntos = (heroe.nivel - 1) * D.progreso.puntosPorNivel;   // partidas anteriores: reciben sus puntos
+    if (Array.isArray(g.baul)) estado.baul = g.baul.filter(sano).slice(0, BAUL_MAX);
+    for (const k of ['vida', 'energia']) if (Number.isFinite(g.pociones?.[k])) pociones[k] = g.pociones[k];
+  }
+} catch (e) {}
+function guardarPartida() {
+  if (borrando) return;
+  const { nivel, xp } = heroe;
+  try { localStorage.setItem(CLAVE, JSON.stringify({ equipo: estado.equipo, mochila: estado.mochila, oro: estado.oro, gemas: estado.gemas, cofres: estado.cofres, baul: estado.baul, puntos: estado.puntos, atributos: estado.atributos, pociones, heroe: { nivel, xp } })); } catch (e) {}
+}
+let suma = totales(estado.equipo);
+const ataque = () => (heroe.dano + estado.atributos.fuerza * 1.5 + suma.dano) * suma.multDano;
+const vidaMax = () => Math.round((heroe.vida + estado.atributos.vitalidad * 10) * (1 + suma.vidaPct / 100));
+const energiaMax = () => Math.round((heroe.energia + estado.atributos.energiaP * 5) * (1 + suma.energiaPct / 100));
+const defensa = () => suma.defensa + estado.atributos.agilidad;
+estado.resumen = () => ({ dano: Math.round(ataque()), defensa: defensa(), vida: vidaMax() });
+function vestirHeroe() {
+  suma = totales(estado.equipo); modelo.vestir(estado.equipo, D.sets, suma);
+  heroe.hp = Math.min(heroe.hp, vidaMax()); heroe.mp = Math.min(heroe.mp, energiaMax());
+}
+vestirHeroe(); heroe.hp = vidaMax(); heroe.mp = energiaMax();
+const pantallas = {};   // se completan más abajo
+const mochila = crearMochila({
+  estado, sets: D.sets,
+  sonido: s => son[s](),
+  alCambiar: () => { vestirHeroe(); guardarPartida(); },
+  pociones, pantallas,
+  nuevaPartida: () => { borrando = true; try { localStorage.removeItem(CLAVE); localStorage.removeItem(ANTERIOR); } catch (e) {} location.reload(); }
+});
+$('#bolso').onclick = () => { iniciarAudio(); abrirPantalla('bolso'); };
+setInterval(guardarPartida, 4000);
+addEventListener('pagehide', guardarPartida);
+
+/* Lo que cae al suelo se recoge al pasar cerca */
+const suelos = [];
+const geoJoya = new THREE.OctahedronGeometry(.28);
+function soltar(pos, premio) {
+  const color = premio.cofre ? '#ff7bff' : premio.item ? TIPOS[premio.item.tipo].color : premio.gemas ? '#59ffd0' : '#ffd24a';
+  const texto = premio.cofre ? `🎁 Cofre del Abismo +${premio.cofre}` : premio.item ? mochila.nombre(premio.item) : premio.gemas ? '💎 Gema de forja' : `🪙 ${premio.oro}`;
+  const g = new THREE.Group(), material = new THREE.MeshBasicMaterial({ color });
+  const joya = new THREE.Mesh(geoJoya, material), luz = brillo(color, premio.cofre ? 3.5 : premio.item ? 2 : 1.3);
+  g.add(joya, luz); g.position.set(pos.x + azar(-1, 1), .7, pos.z + azar(-1, 1)); escena.add(g);
+  const et = etiqueta(''); et.textContent = texto; et.style.color = color;
+  suelos.push({ ...premio, g, joya, material, luz, et, texto, t: 0 });
+}
+function quitarSuelo(i) {
+  const s = suelos[i];
+  escena.remove(s.g); s.et.remove(); s.material.dispose(); s.luz.material.dispose(); suelos.splice(i, 1);
+}
+function limpiarSuelo() {   // al viajar, los cofres pendientes se guardan solos
+  for (let i = suelos.length - 1; i >= 0; i--) { if (suelos[i].cofre) estado.cofres[suelos[i].cofre - 1]++; quitarSuelo(i); }
+}
+function botin(pos, nivel) {
+  if (Math.random() < .5) soltar(pos, { oro: Math.round(azar(4, 12) + nivel * azar(1, 3)) });
+  if (Math.random() < .09) { const cual = Math.random() < .6 ? 'vida' : 'energia'; pociones[cual]++; registrar(cual === 'vida' ? '🧪 +1 poción de vida' : '💧 +1 poción de energía'); }
+  if (Math.random() < .06) soltar(pos, { gemas: 1 });
+  if (Math.random() < .07) soltar(pos, { item: itemAlAzar(D.sets.length) });
+}
+let avisoLlena = 0;
+function actualizarBotin(dt) {
+  avisoLlena -= dt;
+  for (let i = suelos.length - 1; i >= 0; i--) {
+    const s = suelos[i]; s.t += dt;
+    s.joya.rotation.y += dt * 3; s.g.position.y = .7 + Math.sin(s.t * 4) * .12;
+    if (!heroe.muerto && s.t > .6 && Math.hypot(s.g.position.x - modelo.raiz.position.x, s.g.position.z - modelo.raiz.position.z) < 2.2) {
+      if (s.item && estado.mochila.length >= MOCHILA_MAX) {
+        if (avisoLlena <= 0) { avisoLlena = 4; registrar('⚠ Mochila llena: vende algo'); }
+      } else {
+        let texto = s.texto;
+        if (s.cofre) estado.cofres[s.cofre - 1]++; else if (s.item) estado.mochila.push(s.item); else if (s.gemas) estado.gemas += s.gemas;
+        else { const oro = Math.round(s.oro * (1 + suma.extra.oro / 100)); estado.oro += oro; texto = `🪙 ${oro}`; }
+        registrar(`Recogiste: ${texto}`); nota(880, .18, 'sine', .08, 1500); guardarPartida(); quitarSuelo(i); continue;
+      }
+    }
+    if (s.t > 60 && !s.cofre) quitarSuelo(i);
+  }
+}
+
+/* ---------- Dragones Dorados ---------- */
+const DRAGON = D.dragon;
+let cazaEn = DRAGON.primero, dragon = null;
+
+/* Modelo del dragón: LasquetiSpice, CC BY 4.0 (ver CREDITOS.md). Si no carga, se usa el dibujado por código. */
+let dragonReal = null;
+new GLTFLoader().loadAsync('modelos/dragon.glb').then(async gltf => {
+  const info = gltf.parser.json.materials[0];
+  // El archivo usa un tipo de material antiguo: se rehace con sus mismas texturas, en dorado
+  const colorIdx = info.extensions?.KHR_materials_pbrSpecularGlossiness?.diffuseTexture?.index ?? info.pbrMetallicRoughness?.baseColorTexture?.index;
+  const piel = colorIdx === undefined ? null : await gltf.parser.getDependency('texture', colorIdx);
+  if (piel) {   // se aclara la textura original y se tiñe de oro, conservando sus escamas
+    const img = piel.image, c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d');
+    g.filter = 'grayscale(1) brightness(2.3) contrast(1.15)'; g.drawImage(img, 0, 0); g.filter = 'none';
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = '#ffcc3a'; g.fillRect(0, 0, c.width, c.height);
+    piel.image = c; piel.colorSpace = THREE.SRGBColorSpace; piel.needsUpdate = true;
+  }
+  const relieve = info.normalTexture ? await gltf.parser.getDependency('texture', info.normalTexture.index) : null;
+  const material = new THREE.MeshStandardMaterial({ map: piel, normalMap: relieve, color: 0xffe7a0, emissive: 0xd89a14, emissiveMap: piel, emissiveIntensity: .8,
+    metalness: .7, roughness: .34, envMap: reflejo, envMapIntensity: 1.7, side: THREE.DoubleSide });
+  const escenaModelo = gltf.scene, huesos = [];
+  escenaModelo.traverse(o => {
+    if (o.isMesh) { o.material = material; o.castShadow = true; o.frustumCulled = false; }
+    if (o.isBone) huesos.push(o);
+  });
+  const mezcla = new THREE.AnimationMixer(escenaModelo);
+  mezcla.clipAction(gltf.animations[0]).play();
+  // Medir con los huesos durante la animación para ajustar tamaño, dirección y altura
+  const hueso = n => huesos.find(h => h.name.toLowerCase().startsWith(n));
+  const cuerpo = hueso('pelvis'), cabeza = hueso('head'), p = new THREE.Vector3(), q = new THREE.Vector3();
+  mezcla.setTime(0); escenaModelo.updateMatrixWorld(true);
+  const caja = new THREE.Box3(); huesos.forEach(h => caja.expandByPoint(h.getWorldPosition(p)));
+  const medida = caja.getSize(new THREE.Vector3()), escala = 8.5 / Math.max(medida.x, medida.z);
+  cabeza.getWorldPosition(p); cuerpo.getWorldPosition(q);
+  const giro = new THREE.Group(); giro.add(escenaModelo); giro.scale.setScalar(escala); giro.rotation.y = -Math.atan2(p.x - q.x, p.z - q.z);
+  dragonReal = { giro, mezcla, cuerpo, huesos, escala, materiales: [material] };
+}).catch(e => console.warn('No se pudo cargar el modelo del dragón', e));
+
+const puntoHueso = new THREE.Vector3();
+/* Mantiene el cuerpo centrado sobre su sombra y a una altura fija, aunque la animación lo desplace */
+function centrarDragon(r, raiz) {
+  r.giro.position.set(0, 0, 0); raiz.updateMatrixWorld(true);
+  r.cuerpo.getWorldPosition(puntoHueso); raiz.worldToLocal(puntoHueso);
+  r.giro.position.set(-puntoHueso.x, 2.5 - puntoHueso.y, -puntoHueso.z);
+}
+function modeloReal() {
+  const raiz = new THREE.Group(), torso = grupo(0, 0, 0, raiz);
+  torso.add(dragonReal.giro);
+  const toque = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 4.4, 10), new THREE.MeshBasicMaterial());
+  toque.visible = false; toque.position.y = 2.2; raiz.add(toque);   // zona para hacerle clic
+  const luz = brillo(0xffb020, 7); luz.material.opacity = .16; luz.position.y = 2; raiz.add(luz);
+  centrarDragon(dragonReal, raiz);
+  return { raiz, torso, real: dragonReal, materiales: [] };
+}
+
+function modeloDragon() {
+  const raiz = new THREE.Group(), torso = grupo(0, 0, 0, raiz);
+  const oro = new THREE.MeshStandardMaterial({ color: 0xffc23a, envMap: reflejo, envMapIntensity: 1.6, metalness: .85, roughness: .28, emissive: 0x4a2a00, flatShading: true });
+  const panza = new THREE.MeshStandardMaterial({ color: 0xc9862a, metalness: .6, roughness: .5, flatShading: true });
+  const piel = new THREE.MeshStandardMaterial({ color: 0xffb020, emissive: 0x8a4a00, transparent: true, opacity: .88, side: THREE.DoubleSide, metalness: .4, roughness: .45 });
+  const ojo = new THREE.MeshStandardMaterial({ color: 0xff3010, emissive: 0xff2000, emissiveIntensity: 2.5 });
+  const bola = new THREE.IcosahedronGeometry(1, 1);
+  const masa = (material, [x, y, z], [a, b, c], padre) => { const m = pieza(bola, material, x, y, z, padre); m.scale.set(a, b, c); return m; };
+  const pico = ([x, y, z], radio, alto, padre, rx = 0, rz = 0, material = bestia.hueso) => { const m = pieza(punta(radio, alto), material, x, y, z, padre); m.rotation.set(rx, 0, rz); return m; };
+  masa(oro, [0, 1.5, 0], [.85, .75, 1.35], torso);
+  masa(panza, [0, 1.25, .15], [.68, .55, 1.15], torso);
+  [[0, 1.95, 1.15, .45], [0, 2.4, 1.5, .38], [0, 2.85, 1.7, .33]].forEach(([x, y, z, t]) => { masa(oro, [x, y, z], [t, t, t * 1.15], torso); pico([0, y + t, z - .1], .1, .4, torso, -.7, 0, oro); });
+  const cabeza = grupo(0, 3.15, 1.95, torso);
+  masa(oro, [0, 0, 0], [.46, .36, .5], cabeza);
+  masa(oro, [0, -.02, .52], [.28, .18, .46], cabeza);
+  const mandibula = grupo(0, -.2, .15, cabeza);
+  masa(panza, [0, -.05, .35], [.24, .09, .45], mandibula);
+  [-1, 1].forEach(l => {
+    masa(ojo, [l * .26, .13, .34], [.09, .07, .07], cabeza);
+    pico([l * .27, .45, -.25], .11, .95, cabeza, -.75, -l * .35);
+    pico([l * .4, .1, -.2], .08, .5, cabeza, -1.2, -l * .8);
+    [0, 1, 2].forEach(i => pico([l * .17, -.16, .5 + i * .16], .035, .16, cabeza, Math.PI));
+  });
+  for (let i = 0; i < 4; i++) pico([0, 2.3, .55 - i * .45], .13, .55, torso, -.6, 0, oro);
+  const cola = [];
+  let padre = grupo(0, 1.45, -1.2, torso);
+  for (let i = 0; i < 7; i++) {
+    cola.push(padre);
+    const t = .42 - i * .045;
+    masa(oro, [0, 0, -.25], [t, t, .42], padre);
+    pico([0, t + .05, -.25], .07, .3, padre, -.9, 0, oro);
+    padre = grupo(0, -.06, -.52, padre);
+  }
+  pico([0, 0, -.3], .28, .8, padre, -Math.PI / 2, 0, oro);
+  const patas = [[-1, .75], [1, .75], [-1, -.75], [1, -.75]].map(([l, z]) => {
+    const p = grupo(l * .72, 1.25, z, raiz);
+    masa(oro, [l * .1, -.15, 0], [.3, .48, .34], p);
+    masa(oro, [l * .16, -.72, .08], [.19, .45, .2], p);
+    masa(panza, [l * .17, -1.12, .24], [.27, .13, .38], p);
+    [-1, 0, 1].forEach(d => pico([l * .17 + d * .14, -1.16, .66], .06, .28, p, Math.PI / 2));
+    return p;
+  });
+  const alas = [-1, 1].map(l => {
+    const a = grupo(l * .55, 2.1, .25, torso), plano = grupo(0, 0, 0, a);
+    plano.scale.x = l; plano.rotation.x = -.5;
+    const forma = new THREE.Shape(); forma.moveTo(0, 0); forma.lineTo(1.5, 1.5); forma.lineTo(3.6, 1.05);
+    forma.quadraticCurveTo(2.9, .6, 2.9, -.35); forma.quadraticCurveTo(2.25, .15, 1.85, -.8); forma.quadraticCurveTo(1.35, -.15, .65, -.85); forma.lineTo(0, -.35);
+    const membrana = new THREE.Mesh(new THREE.ShapeGeometry(forma, 10), piel); membrana.castShadow = true; plano.add(membrana);
+    [[[0, 0], [1.5, 1.5]], [[1.5, 1.5], [3.6, 1.05]], [[1.5, 1.5], [2.9, -.35]], [[1.5, 1.5], [1.85, -.8]]].forEach(([[x1, y1], [x2, y2]]) => {
+      const h = pieza(new THREE.CylinderGeometry(.04, .09, Math.hypot(x2 - x1, y2 - y1), 7), oro, (x1 + x2) / 2, (y1 + y2) / 2, .02, plano);
+      h.rotation.z = Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2;
+    });
+    pico([1.5, 1.75, .02], .08, .45, plano, 0, 0);
+    return a;
+  });
+  const luz = brillo(0xffb020, 7); luz.material.opacity = .22; luz.position.y = 1.8; raiz.add(luz);
+  return { raiz, torso, cabeza, mandibula, cola, patas, alas, materiales: [oro, panza, piel, ojo] };
+}
+
+const cartel = $('#cartel');
+function anunciar(texto) { $('#aviso').textContent = texto; $('#aviso').style.opacity = 1; setTimeout(() => $('#aviso').style.opacity = 0, 2600); registrar(texto); }
+
+function llegaDragon(nivel) {
+  if (dragon) retirarDragon();
+  if (!nivel) {
+    const frecuencia = D.zonas[mundo.zona()].dragones ?? [1];
+    let r = Math.random() * frecuencia.reduce((a, b) => a + b, 0);
+    nivel = frecuencia.findIndex(f => (r -= f) < 0) + 1 || 1;
+  }
+  const i = nivel - 1, partes = dragonReal ? modeloReal() : modeloDragon();
+  partes.raiz.scale.setScalar(1 + i * .13);
+  let x, z;
+  do { x = azar(-24, 24); z = azar(-24, 24); } while (Math.hypot(x - modelo.raiz.position.x, z - modelo.raiz.position.z) < 16);
+  partes.raiz.position.set(x, 0, z); escena.add(partes.raiz);
+  const tipo = { nombre: `Dragón Dorado +${nivel}`, vida: DRAGON.vida[i], dano: DRAGON.dano[i], experiencia: DRAGON.experiencia[i], velocidad: DRAGON.velocidad };
+  const et = etiqueta(`<span style="color:#ffd24a;font-weight:800">${tipo.nombre}</span><i style="width:96px"><b></b></i>`);
+  dragon = { ...partes, jefe: true, nivel, tipo, et, hp: tipo.vida, vivo: true, golpe: 0, aliento: 3, resta: DRAGON.dura, alcance: 3.6 + i * .3, enojado: false };
+  dragon.raiz.traverse(o => o.userData.m = dragon);
+  monstruos.push(dragon);
+  son.rugido(); anunciar(`🐉 ¡Ha llegado un ${tipo.nombre}!`);
+}
+function retirarDragon() {
+  if (!dragon) return;
+  const d = dragon; dragon = null; cazaEn = DRAGON.cada;
+  monstruos.splice(monstruos.indexOf(d), 1);
+  if (heroe.objetivo === d) heroe.objetivo = null;
+  escena.remove(d.raiz); d.et.remove(); d.materiales.forEach(m => m.dispose());
+}
+function dragonCae(d) {
+  const pos = d.raiz.position.clone();
+  anillo(pos, 0xffc23a, 9, 1); chispas(pos, 0xffd24a, 50);
+  soltar(pos, { cofre: d.nivel }); soltar(pos, { oro: d.nivel * Math.round(azar(60, 140)) });
+  anunciar(`🏆 ${d.tipo.nombre} derrotado: soltó un Cofre del Abismo +${d.nivel}`);
+  retirarDragon();
+}
+
+/* Fuego del dragón: avisa con un círculo rojo antes de caer */
+function fuego(centro, dano, radio) {
+  const zona = new THREE.Mesh(new THREE.CircleGeometry(radio, 40), new THREE.MeshBasicMaterial({ color: 0xff2200, transparent: true, depthWrite: false }));
+  const dentro = new THREE.Mesh(zona.geometry, zona.material.clone());
+  [zona, dentro].forEach((m, i) => { m.rotation.x = -Math.PI / 2; m.position.set(centro.x, .09 + i * .01, centro.z); escena.add(m); });
+  efecto(DRAGON.avisoFuego, k => { zona.material.opacity = .28; dentro.material.opacity = .45; dentro.scale.setScalar(Math.max(.01, k)); }, () => {
+    [zona, dentro].forEach(m => { escena.remove(m); m.material.dispose(); }); zona.geometry.dispose();
+    son.abanico(); anillo(centro, 0xff6a10, radio * 1.2, .5);
+    for (let i = 0; i < 26; i++) destello(centro.x + azar(-radio, radio) * .7, azar(.3, 3), centro.z + azar(-radio, radio) * .7, i % 2 ? 0xff5a10 : 0xffc040, azar(1.2, 3), .6);
+    if (!heroe.muerto && Math.hypot(modelo.raiz.position.x - centro.x, modelo.raiz.position.z - centro.z) <= radio) herirHeroe(dano);
+  });
+}
+
+function actualizarDragon(d, dt) {
+  const yo = modelo.raiz.position, pos = d.raiz.position, lejos = pos.distanceTo(yo);
+  const peleando = !heroe.muerto && (lejos < 12 || (d.hp < d.tipo.vida && lejos < 24));
+  if (!d.enojado && d.hp < d.tipo.vida * .5) { d.enojado = true; son.rugido(); anunciar('⚠ ¡El dragón se enfurece!'); }
+  d.golpe -= dt; d.aliento -= dt;
+  let andando = false;
+  if (peleando) {
+    girar(d.raiz, Math.atan2(yo.x - pos.x, yo.z - pos.z), dt * .35);
+    if (lejos > d.alcance - .4) { andando = true; const s = Math.min(lejos, d.tipo.velocidad * dt); pos.x += (yo.x - pos.x) / lejos * s; pos.z += (yo.z - pos.z) / lejos * s; }
+    else if (d.golpe <= 0) { d.golpe = 1.8; herirHeroe(d.tipo.dano); }
+    if (d.aliento <= 0) { d.aliento = d.enojado ? 3.6 : 5.5; fuego(yo.clone(), d.tipo.dano * DRAGON.fuerzaFuego, 3.6 + d.nivel * .2); }
+  }
+  if (d.real) {
+    d.real.mezcla.update(dt * (andando ? 1.35 : d.enojado ? 1.2 : 1));
+    centrarDragon(d.real, d.raiz);
+    return;
+  }
+  d.alas.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * Math.sin(tiempo * (andando ? 6 : 2.6)) * .35);
+  d.cola.forEach((c, i) => c.rotation.y = Math.sin(tiempo * 2.4 - i * .6) * .16);
+  d.patas.forEach((p, i) => p.rotation.x = andando ? Math.sin(tiempo * 7 + (i === 1 || i === 2 ? Math.PI : 0)) * .45 : 0);
+  d.cabeza.rotation.x = Math.sin(tiempo * 2) * .08;
+  d.mandibula.rotation.x = d.golpe > 1.3 || (peleando && d.aliento < 1) ? .55 : .08;
+  d.torso.position.y = Math.sin(tiempo * 2.6) * .07;
+}
+
+function actualizarCaza(dt) {
+  if (dragon) {
+    // si nadie lo está peleando, después de un rato se marcha
+    if (dragon.raiz.position.distanceTo(modelo.raiz.position) > 18) dragon.resta -= dt;
+    if (dragon.resta <= 0) { anunciar('🐉 El Dragón Dorado se marchó'); retirarDragon(); }
+  } else if (!D.zonas[mundo.zona()].segura) {
+    cazaEn -= dt;
+    if (cazaEn <= 0 && !heroe.muerto) llegaDragon();
+  }
+  cartel.style.display = dragon ? '' : 'none';
+  if (dragon) cartel.textContent = `🐉 Dragón Dorado +${dragon.nivel} · síguelo en el minimapa`;
+}
+
+/* ---------- Pantallas de personaje, viajes y clan ---------- */
+const ATRIBUTOS = {
+  fuerza: { n: 'Fuerza', d: '+1,5 de daño' }, agilidad: { n: 'Agilidad', d: '+1 de defensa y ataque un poco más rápido' },
+  vitalidad: { n: 'Vitalidad', d: '+10 de vida' }, energiaP: { n: 'Energía', d: '+5 de energía y poderes 0,6 % más fuertes' }
+};
+Object.assign(pantallas, {
+  personaje: {
+    titulo: '👤 Personaje',
+    html() {
+      const r = estado.resumen();
+      return `<p>${heroe.nombre} · Nivel ${heroe.nivel} · experiencia ${heroe.xp} de ${meta()}</p>
+        <p>⚔ Daño ${r.dano} · 🛡 Defensa ${r.defensa} · ❤ Vida ${r.vida} · 💧 Energía ${energiaMax()}</p>
+        <p class="${estado.puntos ? 'sube' : 'gris'}">Puntos por repartir: <b>${estado.puntos}</b></p>
+        ${Object.entries(ATRIBUTOS).map(([k, a]) => `<div class="atributo"><span><b>${a.n}</b> ${estado.atributos[k]}<br><small class="gris">${a.d} por punto</small></span>
+          <button data-punto="${k}" data-n="1" ${estado.puntos ? '' : 'disabled'} aria-label="Sumar 1 a ${a.n}">+1</button><button data-punto="${k}" data-n="5" ${estado.puntos >= 5 ? '' : 'disabled'} aria-label="Sumar 5 a ${a.n}">+5</button></div>`).join('')}`;
+    },
+    clic(b) {
+      const k = b.dataset.punto;
+      if (!k) return;
+      const n = Math.min(+b.dataset.n, estado.puntos);
+      estado.puntos -= n; estado.atributos[k] += n; vestirHeroe(); guardarPartida();
+    }
+  },
+  mapas: {
+    titulo: '🗺 Viajar',
+    html: () => Object.entries(D.zonas).map(([id, z]) => {
+      const aqui = mundo.zona() === id, falta = heroe.nivel < z.nivel;
+      const detalle = z.segura ? 'Zona segura: tienda, herrera y baúl' : z.monstruos.map(m => `${m.nombre} (nv ${m.nivel})`).join(' · ');
+      return `<button class="destino" data-zona="${id}" ${aqui || falta ? 'disabled' : ''} style="border-color:${z.color}">
+        <b>${z.nombre}</b><span>${aqui ? 'Estás aquí' : falta ? `🔒 Nivel ${z.nivel}` : `Nivel ${z.nivel}+`}</span><small>${detalle}</small></button>`;
+    }).join(''),
+    clic(b) { if (b.dataset.zona && !heroe.muerto && viajar(b.dataset.zona)) mochila.cerrar(); }
+  },
+  clan: {
+    titulo: '🛡 Clan',
+    html: () => '<p>Todavía no puedes tener clan.</p><p class="gris">Un clan necesita otros jugadores reales: llegará cuando el juego tenga modo en línea.</p>',
+    clic() {}
+  }
+});
+function abrirPantalla(modo) {
+  if (mochila.abierta() && mochila.modo() === modo) return mochila.cerrar();
+  apretado = false; mochila.abrir(modo);
+}
+
+/* ---------- Viajes ---------- */
+let seguroPortal = 1;   // evita volver a entrar al portal apenas llegas
+function viajar(id) {
+  const z = D.zonas[id];
+  if (heroe.nivel < z.nivel) { registrar(`🔒 ${z.nombre} pide nivel ${z.nivel}`); return false; }
+  retirarDragon(); limpiarSuelo();
+  mundo.mostrar(id); poblar(z.monstruos ?? []);
+  modelo.raiz.position.set(z.llegada[0], 0, z.llegada[1]);
+  heroe.destino = heroe.objetivo = heroe.npc = null; apretado = false; seguroPortal = 1.5;
+  cazaEn = DRAGON.primero;
+  $('#zona').textContent = z.nombre;
+  anunciar(z.segura ? `🏘 ${z.nombre} · zona segura` : `⚔ ${z.nombre}`);
+  guardarPartida();
+  return true;
+}
+function poblar(tipos) {
+  for (const m of monstruos.splice(0)) { escena.remove(m.raiz); m.et.remove(); }
+  for (const tipo of tipos) for (let i = 0; i < tipo.cantidad; i++) { const m = crearMonstruo(tipo); monstruos.push(m); aparecer(m); }
+}
+/* ciudad: personajes, portales y descanso */
+function actualizarMundo(dt) {
+  const yo = modelo.raiz.position, h = mundo.aqui();
+  seguroPortal -= dt;
+  if (D.zonas[mundo.zona()].segura && !heroe.muerto) {
+    heroe.hp = Math.min(vidaMax(), heroe.hp + vidaMax() * .12 * dt); heroe.mp = Math.min(energiaMax(), heroe.mp + energiaMax() * .12 * dt);
+  }
+  if (heroe.npc && Math.hypot(yo.x - heroe.npc.raiz.position.x, yo.z - heroe.npc.raiz.position.z) < 3.4) {
+    const n = heroe.npc; heroe.npc = heroe.destino = null; abrirPantalla(n.id);
+  }
+  if (heroe.muerto || seguroPortal > 0) return;
+  const p = h.portales.find(p => Math.hypot(yo.x - p.x, yo.z - p.z) < 1.5);
+  if (p && !viajar(p.a)) seguroPortal = 3;
+}
+
+/* ---------- Mapa completo (Tab) ---------- */
+const lienzoMapa = $('#mapaGrande'), mg = lienzoMapa.getContext('2d');
+let mapaAbierto = false;
+function verMapa(si = !mapaAbierto) { mapaAbierto = si; $('#fondoMapa').style.display = si ? 'grid' : 'none'; }
+function dibujarMapaGrande() {
+  const c = 400, f = 10.2, z = D.zonas[mundo.zona()];
+  const punto = (x, y, color, r) => { mg.fillStyle = color; mg.beginPath(); mg.arc(c + x * f, c + y * f, r, 0, 7); mg.fill(); };
+  const texto = (t, x, y, color) => { mg.fillStyle = color; mg.font = 'bold 24px sans-serif'; mg.textAlign = 'center'; mg.fillText(t, Math.max(110, Math.min(690, c + x * f)), c + y * f - 16); };
+  mg.clearRect(0, 0, 800, 800);
+  mg.fillStyle = '#17130fee'; mg.beginPath(); mg.arc(c, c, (LIMITE + 2) * f, 0, 7); mg.fill();
+  mg.strokeStyle = z.color; mg.lineWidth = 5; mg.stroke();
+  monstruos.forEach(m => m.vivo && !m.jefe && punto(m.raiz.position.x, m.raiz.position.z, '#ff5a4a', 6));
+  mundo.aqui().portales.forEach(p => { punto(p.x, p.z, D.zonas[p.a].color, 13); texto('➜ ' + D.zonas[p.a].nombre, p.x, p.z, '#fff'); });
+  mundo.aqui().npcs.forEach(n => { punto(n.x, n.z, '#7fe6a0', 10); texto(`${n.nombre} · ${n.oficio}`, n.x, n.z, '#7fe6a0'); });
+  if (dragon) { punto(dragon.raiz.position.x, dragon.raiz.position.z, '#ffd24a', 17); texto(dragon.tipo.nombre, dragon.raiz.position.x, dragon.raiz.position.z - 1, '#ffd24a'); }
+  punto(modelo.raiz.position.x, modelo.raiz.position.z, '#ffffff', 10); texto('Tú', modelo.raiz.position.x, modelo.raiz.position.z, '#fff');
+  $('#nombreMapa').textContent = z.nombre;
+}
+$('#fondoMapa').onclick = () => verMapa(false);
+$('#mapa').onclick = () => verMapa(true);
+$('#bPersonaje').onclick = () => { iniciarAudio(); abrirPantalla('personaje'); };
+$('#bViajar').onclick = () => { iniciarAudio(); abrirPantalla('mapas'); };
+
+/* ---------- Ciclo del juego ---------- */
+function girar(obj, a, dt) { obj.rotation.y += Math.atan2(Math.sin(a - obj.rotation.y), Math.cos(a - obj.rotation.y)) * Math.min(1, dt * 14); }
+function caminar(obj, hacia, rapidez, dt) {
+  const dx = hacia.x - obj.position.x, dz = hacia.z - obj.position.z, d = Math.hypot(dx, dz);
+  if (d < .05) return false;
+  const s = Math.min(d, rapidez * dt);
+  obj.position.x += dx / d * s; obj.position.z += dz / d * s; girar(obj, Math.atan2(dx, dz), dt);
+  return true;
+}
+const etHeroe = etiqueta('');
+let tiempo = 0;
+function actualizar(dt) {
+  tiempo += dt;
+  const yo = modelo.raiz.position;
+  let andando = false;
+  heroe.recarga -= dt; heroe.esperas = heroe.esperas.map(t => t - dt); heroe.pose -= dt; heroe.tajo -= dt;
+  if (!heroe.muerto) {
+    const o = heroe.objetivo;
+    if (o) {
+      if (yo.distanceTo(o.raiz.position) > (o.alcance ?? 2.4)) andando = caminar(modelo.raiz, o.raiz.position, heroe.velocidad, dt);
+      else {
+        girar(modelo.raiz, Math.atan2(o.raiz.position.x - yo.x, o.raiz.position.z - yo.z), dt);
+        if (heroe.recarga <= 0) { heroe.recarga = .65 * (1 - Math.min(45, suma.extra.rapidez + estado.atributos.agilidad * .3) / 100); heroe.tajo = .28; son.tajo(); herirMonstruo(o, ataque()); }
+      }
+    } else if (heroe.destino) {
+      andando = caminar(modelo.raiz, heroe.destino, heroe.velocidad, dt);
+      if (!andando) heroe.destino = null;
+    }
+    heroe.mp = Math.min(energiaMax(), heroe.mp + 4 * dt);
+  }
+  modelo.piernas.forEach((p, i) => p.rotation.x = andando ? Math.sin(tiempo * 12 + i * Math.PI) * .65 : 0);
+  modelo.rodillas.forEach((r, i) => r.rotation.x = andando ? Math.max(0, Math.cos(tiempo * 12 + i * Math.PI)) * .9 : 0);
+  modelo.brazoLibre.rotation.x = heroe.pose > 0 ? -1.4 : andando ? Math.sin(tiempo * 12) * .55 : Math.sin(tiempo * 2.5) * .06;
+  modelo.alas.forEach((a, i) => a.rotation.y = (i ? -1 : 1) * Math.sin(tiempo * (andando ? 7 : 2.5)) * .3);
+  modelo.brazoEspada.rotation.x = heroe.pose > 0 ? -2.2 + Math.max(0, .3 - heroe.pose) * 9 : heroe.tajo > 0 ? -1.7 + (1 - heroe.tajo / .28) * 2.4 : .25;
+  if (!heroe.muerto) {   // inclinación y rebote al correr
+    modelo.cuerpo.position.y = andando ? Math.abs(Math.sin(tiempo * 12)) * .14 : Math.sin(tiempo * 2.5) * .04;
+    modelo.cuerpo.rotation.x += ((andando ? .17 : 0) - modelo.cuerpo.rotation.x) * Math.min(1, dt * 10);
+    polvo -= dt; if (andando && polvo <= 0) { polvo = .09; destello(yo.x, .25, yo.z, 0xff8a3a, .9, .35); }
+  }
+  heroe.giro = Math.max(0, heroe.giro - dt);
+  modelo.cuerpo.rotation.y = heroe.giro > 0 ? (1 - heroe.giro / .55) * Math.PI * 4 : 0;
+
+  for (const m of monstruos) {
+    if (m.jefe) { actualizarDragon(m, dt); continue; }
+    if (!m.vivo) { m.reloj -= dt; if (m.reloj <= 0) aparecer(m); continue; }
+    m.golpe -= dt;
+    const d = m.raiz.position.distanceTo(yo);
+    const corre = !heroe.muerto && d < 9 && d > 2;
+    animarBestia(m, corre, tiempo);
+    if (!heroe.muerto && d < 9) girar(m.raiz, Math.atan2(yo.x - m.raiz.position.x, yo.z - m.raiz.position.z), dt);
+    if (!heroe.muerto && d < 9 && d > 2) {
+      caminar(m.raiz, yo, m.tipo.velocidad, dt);
+      for (const x of monstruos) {   // que no queden uno encima de otro
+        if (x === m || !x.vivo) continue;
+        v.subVectors(m.raiz.position, x.raiz.position); const s = v.length();
+        if (s < 1.7 && s > .01) m.raiz.position.addScaledVector(v, (1.7 - s) / s * .5);
+      }
+    } else if (!heroe.muerto && d <= 2.4 && m.golpe <= 0) {
+      m.golpe = 1.4; herirHeroe(m.tipo.dano);
+    }
+  }
+  for (let i = efectos.length - 1; i >= 0; i--) {
+    const f = efectos[i]; f.t += dt; f.paso(Math.min(1, f.t / f.dura));
+    if (f.t >= f.dura) { f.fin(); efectos.splice(i, 1); }
+  }
+}
+const poner = (sel, parte, de) => { $(sel + ' b').style.height = parte / de * 100 + '%'; $(sel + ' em').textContent = Math.ceil(parte); };
+function dibujar() {
+  const yo = modelo.raiz.position, lejos = camara.aspect < .8 ? 1.75 : 1;
+  camara.position.set(yo.x + 10 * zoom * lejos, 20 * zoom * lejos, yo.z + 13 * zoom * lejos);
+  camara.lookAt(yo.x, .8, yo.z); camara.updateMatrixWorld();
+  sol.position.set(yo.x - 12, 24, yo.z + 8); sol.target.position.copy(yo);
+  ubicar(etHeroe, yo, 4.1);
+  etHeroe.textContent = `${heroe.nombre} · Nv ${heroe.nivel}`;
+  for (const m of monstruos) {
+    m.et.style.display = m.vivo ? '' : 'none';
+    if (m.vivo) { ubicar(m.et, m.raiz.position, m.jefe ? (m.real ? 6.2 : 5.2) : 3.2); m.et.querySelector('b').style.width = Math.max(0, m.hp / m.tipo.vida * 100) + '%'; }
+  }
+  poner('#vida', heroe.hp, vidaMax()); poner('#energia', heroe.mp, energiaMax());
+  $('#exp b').style.width = heroe.xp / meta() * 100 + '%';
+  $('#ficha').textContent = `${heroe.nombre} · Nivel ${heroe.nivel}`;
+  $('#pVida small').textContent = pociones.vida; $('#pEnergia small').textContent = pociones.energia;
+  D.poderes.forEach((p, i) => { const c = casillas[i]; c.lastElementChild.style.height = Math.max(0, heroe.esperas[i] / p.espera) * 100 + '%'; c.classList.toggle('activa', i === heroe.elegido); });
+  dibujarMapa(yo);
+  mundo.animar(tiempo);
+  for (const n of mundo.aqui().npcs) ubicar(n.et, n.raiz.position, 3.1);
+  for (const p of mundo.aqui().portales) ubicar(p.et, p.raiz.position, 3.7);
+  if (mapaAbierto) dibujarMapaGrande();
+  suelos.forEach((s, i) => ubicar(s.et, s.g.position, .6 + (i % 3) * .75));
+  render.render(escena, camara);
+}
+const mapa = $('#mapa').getContext('2d');
+function dibujarMapa(yo) {
+  const punto = (p, color, r) => { mapa.fillStyle = color; mapa.beginPath(); mapa.arc(132 + p.x * 3.4, 132 + p.z * 3.4, r, 0, 7); mapa.fill(); };
+  mapa.clearRect(0, 0, 264, 264);
+  mapa.strokeStyle = '#8a7448'; mapa.lineWidth = 4; mapa.beginPath(); mapa.arc(132, 132, (LIMITE + 1.6) * 3.4, 0, 7); mapa.stroke();
+  monstruos.forEach(m => m.vivo && !m.jefe && punto(m.raiz.position, '#ff5a4a', 5));
+  if (dragon) { punto(dragon.raiz.position, '#ffd24a', 11 + Math.sin(tiempo * 6) * 3); }
+  punto(yo, '#ffffff', 7);
+  llamas.forEach((f, i) => f.scale.setScalar(f.userData.tam * (.93 + Math.sin(tiempo * 9 + i) * .13)));
+  mundo.aqui().portales.forEach(p => punto(p.raiz.position, D.zonas[p.a].color, 9));
+  mundo.aqui().npcs.forEach(n => punto(n.raiz.position, '#7fe6a0', 7));
+}
+const reloj = new THREE.Clock();
+viajar('ciudad');
+render.setAnimationLoop(() => { const dt = Math.min(reloj.getDelta(), .05); if (!mochila.abierta()) { actualizar(dt); actualizarBotin(dt); actualizarCaza(dt); actualizarMundo(dt); } dibujar(); });   // el juego se pausa con la mochila abierta
+document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.suspend() : audio.resume(); });
+window.juego = { viajar, mundo, abrirPantalla, verMapa, meta, ganar, llegaDragon, modeloListo: () => !!dragonReal, verDragon: () => dragon, heroe, monstruos, modelo, pociones, usarPoder, cursor, estado, mochila, suelos, soltar, guardarPartida };
+</script>
+</body>
+</html>

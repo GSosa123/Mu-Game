@@ -1,0 +1,13 @@
+# Nunca subir datos privados ni claves
+*.env
+.env*
+privado/
+*.pdf
+*.xlsx
+
+# Copias de respaldo y archivos solo para probar en este computador
+base-visual-original.html
+prueba-*
+respaldo-*/
+.claude/launch.json
+.claude/serve.ps1
